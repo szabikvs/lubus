@@ -928,6 +928,7 @@ const CFG = {
   api: 'https://api.zbiorkom.live/api6-open/lublin',
   proxies: ['', 'https://corsproxy.io/?url='],          // '' = bezpośrednio, dalej zapasowe pośredniki
   geocoder: 'https://nominatim.openstreetmap.org/search',
+  router: { ride: 'https://routing.openstreetmap.de/routed-car/route/v1/driving/', walk: 'https://routing.openstreetmap.de/routed-foot/route/v1/driving/' },   // trasy po ulicach
   tiles: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',   // ulice, budynki, nazwy (bez klucza API)
   tilesAttr: '© OpenStreetMap',
   bbox: [22.40, 51.15, 22.75, 51.33],
@@ -1386,6 +1387,29 @@ const MapV = {
 };
 const line = (a, b, k, c) => ({ pts: [a, b], k, c });
 
+/* ============ TRASY PO ULICACH (OSRM) ============ */
+// Zamienia proste odcinki na przebieg po drogach. Przy błędzie lub dziwnym objeździe zostaje linia prosta.
+const Roads = {
+  cache: new Map(),
+  async snap(seg) {
+    const url = CFG.router?.[seg.k]; if (!url || Demo.on || seg.pts.length < 2) return seg;
+    const pts = seg.pts.filter(p => p && Number.isFinite(p.lat)).slice(0, 90);
+    const key = seg.k + pts.map(p => p.lon.toFixed(5) + ',' + p.lat.toFixed(5)).join(';');
+    if (!this.cache.has(key)) this.cache.set(key, this.fetch(url, key.slice(seg.k.length), pts));
+    const geo = await this.cache.get(key);
+    return geo ? { ...seg, pts: geo } : seg;
+  },
+  async fetch(url, coords, pts) {
+    try {
+      const j = await fetch(url + coords + '?overview=full&geometries=geojson&continue_straight=false').then(r => r.json());
+      const rt = j.routes?.[0]; if (!rt) return null;
+      let straight = 0; for (let i = 1; i < pts.length; i++) straight += dist(pts[i - 1], pts[i]);
+      if (rt.distance > straight * 1.8 + 300) return null;          // podejrzany objazd: zostaw prostą
+      return rt.geometry.coordinates.map(([lon, lat]) => ({ lat, lon }));
+    } catch { return null; }
+  },
+};
+
 
 
 /* ============ WIDOKI ============ */
@@ -1514,7 +1538,9 @@ const App = {
       <div class="btns"><button class="btn pri" data-act="track">${ICON.bus}Gdzie jest autobus</button>
         <a class="btn" href="${walkLink(r.from.lat, r.from.lon)}" target="_blank" rel="noopener">${ICON.nav}Dojście</a></div>`, fit);
     const path = [r.from, ...(mid || []).map(e => e.stop), r.to];
-    MapV.setRoute([line(A, r.from, 'walk'), { pts: path, k: 'ride', c: lc }, line(r.to, B, 'walk')], path);
+    const segs = [line(A, r.from, 'walk'), { pts: path, k: 'ride', c: lc }, line(r.to, B, 'walk')];
+    MapV.setRoute(segs, path);
+    Promise.all(segs.map(s => Roads.snap(s))).then(sn => { if (S.route === r) MapV.setRoute(sn, path); });
     MapV.setPins([{ ...A, label: 'A' }, { ...B, label: 'B' }]);
     MapV.drawVeh();
     if (fit) MapV.fit([A, B, r.from, r.to]);
