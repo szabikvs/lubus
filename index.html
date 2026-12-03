@@ -928,8 +928,8 @@ const CFG = {
   api: 'https://api.zbiorkom.live/api6-open/lublin',
   proxies: ['', 'https://corsproxy.io/?url='],          // '' = bezpośrednio, dalej zapasowe pośredniki
   geocoder: 'https://nominatim.openstreetmap.org/search',
-  tiles: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',   // ulice, budynki, nazwy
-  tilesAttr: '© OpenStreetMap, © CARTO',
+  tiles: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',   // ulice, budynki, nazwy (bez klucza API)
+  tilesAttr: '© OpenStreetMap',
   bbox: [22.40, 51.15, 22.75, 51.33],
   center: [51.2465, 22.5684],
   walkSpeed: 80, detour: 1.3, nearR: 900, maxStops: 8,
@@ -1286,7 +1286,7 @@ const MapV = {
     const m = this.m = L.map('map', { zoomControl: false, attributionControl: !Demo.on, preferCanvas: true, zoomSnap: 0.25, wheelPxPerZoomLevel: 90 }).setView(CFG.center, 15.5);
     m.attributionControl?.setPrefix(false);
     this.cv = L.canvas({ padding: 0.4 });
-    if (!Demo.on) L.tileLayer(CFG.tiles, { maxZoom: 20, maxNativeZoom: 20, subdomains: 'abcd', attribution: CFG.tilesAttr }).addTo(m);   // {r} daje ostre kafelki @2x
+    if (!Demo.on) L.tileLayer(CFG.tiles, { maxZoom: 20, maxNativeZoom: 19, attribution: CFG.tilesAttr }).addTo(m);   // {r} daje ostre kafelki @2x
     this.routeL = L.layerGroup().addTo(m); this.pinsL = L.layerGroup().addTo(m);
     // przystanki: lekkie kropki na jednym płótnie, widoczne dopiero z bliska
     this.stopsL = L.layerGroup(Data.stops.map(s => L.circleMarker([s.lat, s.lon], { renderer: this.cv, radius: 5, color: '#10131a', weight: 2, fillColor: '#fff', fillOpacity: 1, bubblingMouseEvents: false })
