@@ -1,0 +1,1815 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111318">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Lubus">
+<title>Lubus Lublin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap">
+<style>/* required styles */
+
+.leaflet-pane,
+.leaflet-tile,
+.leaflet-marker-icon,
+.leaflet-marker-shadow,
+.leaflet-tile-container,
+.leaflet-pane > svg,
+.leaflet-pane > canvas,
+.leaflet-zoom-box,
+.leaflet-image-layer,
+.leaflet-layer {
+	position: absolute;
+	left: 0;
+	top: 0;
+	}
+.leaflet-container {
+	overflow: hidden;
+	}
+.leaflet-tile,
+.leaflet-marker-icon,
+.leaflet-marker-shadow {
+	-webkit-user-select: none;
+	   -moz-user-select: none;
+	        user-select: none;
+	  -webkit-user-drag: none;
+	}
+/* Prevents IE11 from highlighting tiles in blue */
+.leaflet-tile::selection {
+	background: transparent;
+}
+/* Safari renders non-retina tile on retina better with this, but Chrome is worse */
+.leaflet-safari .leaflet-tile {
+	image-rendering: -webkit-optimize-contrast;
+	}
+/* hack that prevents hw layers "stretching" when loading new tiles */
+.leaflet-safari .leaflet-tile-container {
+	width: 1600px;
+	height: 1600px;
+	-webkit-transform-origin: 0 0;
+	}
+.leaflet-marker-icon,
+.leaflet-marker-shadow {
+	display: block;
+	}
+/* .leaflet-container svg: reset svg max-width decleration shipped in Joomla! (joomla.org) 3.x */
+/* .leaflet-container img: map is broken in FF if you have max-width: 100% on tiles */
+.leaflet-container .leaflet-overlay-pane svg {
+	max-width: none !important;
+	max-height: none !important;
+	}
+.leaflet-container .leaflet-marker-pane img,
+.leaflet-container .leaflet-shadow-pane img,
+.leaflet-container .leaflet-tile-pane img,
+.leaflet-container img.leaflet-image-layer,
+.leaflet-container .leaflet-tile {
+	max-width: none !important;
+	max-height: none !important;
+	width: auto;
+	padding: 0;
+	}
+
+.leaflet-container img.leaflet-tile {
+	/* See: https://bugs.chromium.org/p/chromium/issues/detail?id=600120 */
+	mix-blend-mode: plus-lighter;
+}
+
+.leaflet-container.leaflet-touch-zoom {
+	-ms-touch-action: pan-x pan-y;
+	touch-action: pan-x pan-y;
+	}
+.leaflet-container.leaflet-touch-drag {
+	-ms-touch-action: pinch-zoom;
+	/* Fallback for FF which doesn't support pinch-zoom */
+	touch-action: none;
+	touch-action: pinch-zoom;
+}
+.leaflet-container.leaflet-touch-drag.leaflet-touch-zoom {
+	-ms-touch-action: none;
+	touch-action: none;
+}
+.leaflet-container {
+	-webkit-tap-highlight-color: transparent;
+}
+.leaflet-container a {
+	-webkit-tap-highlight-color: rgba(51, 181, 229, 0.4);
+}
+.leaflet-tile {
+	filter: inherit;
+	visibility: hidden;
+	}
+.leaflet-tile-loaded {
+	visibility: inherit;
+	}
+.leaflet-zoom-box {
+	width: 0;
+	height: 0;
+	-moz-box-sizing: border-box;
+	     box-sizing: border-box;
+	z-index: 800;
+	}
+/* workaround for https://bugzilla.mozilla.org/show_bug.cgi?id=888319 */
+.leaflet-overlay-pane svg {
+	-moz-user-select: none;
+	}
+
+.leaflet-pane         { z-index: 400; }
+
+.leaflet-tile-pane    { z-index: 200; }
+.leaflet-overlay-pane { z-index: 400; }
+.leaflet-shadow-pane  { z-index: 500; }
+.leaflet-marker-pane  { z-index: 600; }
+.leaflet-tooltip-pane   { z-index: 650; }
+.leaflet-popup-pane   { z-index: 700; }
+
+.leaflet-map-pane canvas { z-index: 100; }
+.leaflet-map-pane svg    { z-index: 200; }
+
+.leaflet-vml-shape {
+	width: 1px;
+	height: 1px;
+	}
+.lvml {
+	behavior: url(#default#VML);
+	display: inline-block;
+	position: absolute;
+	}
+
+
+/* control positioning */
+
+.leaflet-control {
+	position: relative;
+	z-index: 800;
+	pointer-events: visiblePainted; /* IE 9-10 doesn't have auto */
+	pointer-events: auto;
+	}
+.leaflet-top,
+.leaflet-bottom {
+	position: absolute;
+	z-index: 1000;
+	pointer-events: none;
+	}
+.leaflet-top {
+	top: 0;
+	}
+.leaflet-right {
+	right: 0;
+	}
+.leaflet-bottom {
+	bottom: 0;
+	}
+.leaflet-left {
+	left: 0;
+	}
+.leaflet-control {
+	float: left;
+	clear: both;
+	}
+.leaflet-right .leaflet-control {
+	float: right;
+	}
+.leaflet-top .leaflet-control {
+	margin-top: 10px;
+	}
+.leaflet-bottom .leaflet-control {
+	margin-bottom: 10px;
+	}
+.leaflet-left .leaflet-control {
+	margin-left: 10px;
+	}
+.leaflet-right .leaflet-control {
+	margin-right: 10px;
+	}
+
+
+/* zoom and fade animations */
+
+.leaflet-fade-anim .leaflet-popup {
+	opacity: 0;
+	-webkit-transition: opacity 0.2s linear;
+	   -moz-transition: opacity 0.2s linear;
+	        transition: opacity 0.2s linear;
+	}
+.leaflet-fade-anim .leaflet-map-pane .leaflet-popup {
+	opacity: 1;
+	}
+.leaflet-zoom-animated {
+	-webkit-transform-origin: 0 0;
+	    -ms-transform-origin: 0 0;
+	        transform-origin: 0 0;
+	}
+svg.leaflet-zoom-animated {
+	will-change: transform;
+}
+
+.leaflet-zoom-anim .leaflet-zoom-animated {
+	-webkit-transition: -webkit-transform 0.25s cubic-bezier(0,0,0.25,1);
+	   -moz-transition:    -moz-transform 0.25s cubic-bezier(0,0,0.25,1);
+	        transition:         transform 0.25s cubic-bezier(0,0,0.25,1);
+	}
+.leaflet-zoom-anim .leaflet-tile,
+.leaflet-pan-anim .leaflet-tile {
+	-webkit-transition: none;
+	   -moz-transition: none;
+	        transition: none;
+	}
+
+.leaflet-zoom-anim .leaflet-zoom-hide {
+	visibility: hidden;
+	}
+
+
+/* cursors */
+
+.leaflet-interactive {
+	cursor: pointer;
+	}
+.leaflet-grab {
+	cursor: -webkit-grab;
+	cursor:    -moz-grab;
+	cursor:         grab;
+	}
+.leaflet-crosshair,
+.leaflet-crosshair .leaflet-interactive {
+	cursor: crosshair;
+	}
+.leaflet-popup-pane,
+.leaflet-control {
+	cursor: auto;
+	}
+.leaflet-dragging .leaflet-grab,
+.leaflet-dragging .leaflet-grab .leaflet-interactive,
+.leaflet-dragging .leaflet-marker-draggable {
+	cursor: move;
+	cursor: -webkit-grabbing;
+	cursor:    -moz-grabbing;
+	cursor:         grabbing;
+	}
+
+/* marker & overlays interactivity */
+.leaflet-marker-icon,
+.leaflet-marker-shadow,
+.leaflet-image-layer,
+.leaflet-pane > svg path,
+.leaflet-tile-container {
+	pointer-events: none;
+	}
+
+.leaflet-marker-icon.leaflet-interactive,
+.leaflet-image-layer.leaflet-interactive,
+.leaflet-pane > svg path.leaflet-interactive,
+svg.leaflet-image-layer.leaflet-interactive path {
+	pointer-events: visiblePainted; /* IE 9-10 doesn't have auto */
+	pointer-events: auto;
+	}
+
+/* visual tweaks */
+
+.leaflet-container {
+	background: #ddd;
+	outline-offset: 1px;
+	}
+.leaflet-container a {
+	color: #0078A8;
+	}
+.leaflet-zoom-box {
+	border: 2px dotted #38f;
+	background: rgba(255,255,255,0.5);
+	}
+
+
+/* general typography */
+.leaflet-container {
+	font-family: "Helvetica Neue", Arial, Helvetica, sans-serif;
+	font-size: 12px;
+	font-size: 0.75rem;
+	line-height: 1.5;
+	}
+
+
+/* general toolbar styles */
+
+.leaflet-bar {
+	box-shadow: 0 1px 5px rgba(0,0,0,0.65);
+	border-radius: 4px;
+	}
+.leaflet-bar a {
+	background-color: #fff;
+	border-bottom: 1px solid #ccc;
+	width: 26px;
+	height: 26px;
+	line-height: 26px;
+	display: block;
+	text-align: center;
+	text-decoration: none;
+	color: black;
+	}
+.leaflet-bar a,
+.leaflet-control-layers-toggle {
+	background-position: 50% 50%;
+	background-repeat: no-repeat;
+	display: block;
+	}
+.leaflet-bar a:hover,
+.leaflet-bar a:focus {
+	background-color: #f4f4f4;
+	}
+.leaflet-bar a:first-child {
+	border-top-left-radius: 4px;
+	border-top-right-radius: 4px;
+	}
+.leaflet-bar a:last-child {
+	border-bottom-left-radius: 4px;
+	border-bottom-right-radius: 4px;
+	border-bottom: none;
+	}
+.leaflet-bar a.leaflet-disabled {
+	cursor: default;
+	background-color: #f4f4f4;
+	color: #bbb;
+	}
+
+.leaflet-touch .leaflet-bar a {
+	width: 30px;
+	height: 30px;
+	line-height: 30px;
+	}
+.leaflet-touch .leaflet-bar a:first-child {
+	border-top-left-radius: 2px;
+	border-top-right-radius: 2px;
+	}
+.leaflet-touch .leaflet-bar a:last-child {
+	border-bottom-left-radius: 2px;
+	border-bottom-right-radius: 2px;
+	}
+
+/* zoom control */
+
+.leaflet-control-zoom-in,
+.leaflet-control-zoom-out {
+	font: bold 18px 'Lucida Console', Monaco, monospace;
+	text-indent: 1px;
+	}
+
+.leaflet-touch .leaflet-control-zoom-in, .leaflet-touch .leaflet-control-zoom-out  {
+	font-size: 22px;
+	}
+
+
+/* layers control */
+
+.leaflet-control-layers {
+	box-shadow: 0 1px 5px rgba(0,0,0,0.4);
+	background: #fff;
+	border-radius: 5px;
+	}
+.leaflet-control-layers-toggle {
+	background-image: url(images/layers.png);
+	width: 36px;
+	height: 36px;
+	}
+.leaflet-retina .leaflet-control-layers-toggle {
+	background-image: url(images/layers-2x.png);
+	background-size: 26px 26px;
+	}
+.leaflet-touch .leaflet-control-layers-toggle {
+	width: 44px;
+	height: 44px;
+	}
+.leaflet-control-layers .leaflet-control-layers-list,
+.leaflet-control-layers-expanded .leaflet-control-layers-toggle {
+	display: none;
+	}
+.leaflet-control-layers-expanded .leaflet-control-layers-list {
+	display: block;
+	position: relative;
+	}
+.leaflet-control-layers-expanded {
+	padding: 6px 10px 6px 6px;
+	color: #333;
+	background: #fff;
+	}
+.leaflet-control-layers-scrollbar {
+	overflow-y: scroll;
+	overflow-x: hidden;
+	padding-right: 5px;
+	}
+.leaflet-control-layers-selector {
+	margin-top: 2px;
+	position: relative;
+	top: 1px;
+	}
+.leaflet-control-layers label {
+	display: block;
+	font-size: 13px;
+	font-size: 1.08333em;
+	}
+.leaflet-control-layers-separator {
+	height: 0;
+	border-top: 1px solid #ddd;
+	margin: 5px -10px 5px -6px;
+	}
+
+/* Default icon URLs */
+.leaflet-default-icon-path { /* used only in path-guessing heuristic, see L.Icon.Default */
+	background-image: url(images/marker-icon.png);
+	}
+
+
+/* attribution and scale controls */
+
+.leaflet-container .leaflet-control-attribution {
+	background: #fff;
+	background: rgba(255, 255, 255, 0.8);
+	margin: 0;
+	}
+.leaflet-control-attribution,
+.leaflet-control-scale-line {
+	padding: 0 5px;
+	color: #333;
+	line-height: 1.4;
+	}
+.leaflet-control-attribution a {
+	text-decoration: none;
+	}
+.leaflet-control-attribution a:hover,
+.leaflet-control-attribution a:focus {
+	text-decoration: underline;
+	}
+.leaflet-attribution-flag {
+	display: inline !important;
+	vertical-align: baseline !important;
+	width: 1em;
+	height: 0.6669em;
+	}
+.leaflet-left .leaflet-control-scale {
+	margin-left: 5px;
+	}
+.leaflet-bottom .leaflet-control-scale {
+	margin-bottom: 5px;
+	}
+.leaflet-control-scale-line {
+	border: 2px solid #777;
+	border-top: none;
+	line-height: 1.1;
+	padding: 2px 5px 1px;
+	white-space: nowrap;
+	-moz-box-sizing: border-box;
+	     box-sizing: border-box;
+	background: rgba(255, 255, 255, 0.8);
+	text-shadow: 1px 1px #fff;
+	}
+.leaflet-control-scale-line:not(:first-child) {
+	border-top: 2px solid #777;
+	border-bottom: none;
+	margin-top: -2px;
+	}
+.leaflet-control-scale-line:not(:first-child):not(:last-child) {
+	border-bottom: 2px solid #777;
+	}
+
+.leaflet-touch .leaflet-control-attribution,
+.leaflet-touch .leaflet-control-layers,
+.leaflet-touch .leaflet-bar {
+	box-shadow: none;
+	}
+.leaflet-touch .leaflet-control-layers,
+.leaflet-touch .leaflet-bar {
+	border: 2px solid rgba(0,0,0,0.2);
+	background-clip: padding-box;
+	}
+
+
+/* popup */
+
+.leaflet-popup {
+	position: absolute;
+	text-align: center;
+	margin-bottom: 20px;
+	}
+.leaflet-popup-content-wrapper {
+	padding: 1px;
+	text-align: left;
+	border-radius: 12px;
+	}
+.leaflet-popup-content {
+	margin: 13px 24px 13px 20px;
+	line-height: 1.3;
+	font-size: 13px;
+	font-size: 1.08333em;
+	min-height: 1px;
+	}
+.leaflet-popup-content p {
+	margin: 17px 0;
+	margin: 1.3em 0;
+	}
+.leaflet-popup-tip-container {
+	width: 40px;
+	height: 20px;
+	position: absolute;
+	left: 50%;
+	margin-top: -1px;
+	margin-left: -20px;
+	overflow: hidden;
+	pointer-events: none;
+	}
+.leaflet-popup-tip {
+	width: 17px;
+	height: 17px;
+	padding: 1px;
+
+	margin: -10px auto 0;
+	pointer-events: auto;
+
+	-webkit-transform: rotate(45deg);
+	   -moz-transform: rotate(45deg);
+	    -ms-transform: rotate(45deg);
+	        transform: rotate(45deg);
+	}
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+	background: white;
+	color: #333;
+	box-shadow: 0 3px 14px rgba(0,0,0,0.4);
+	}
+.leaflet-container a.leaflet-popup-close-button {
+	position: absolute;
+	top: 0;
+	right: 0;
+	border: none;
+	text-align: center;
+	width: 24px;
+	height: 24px;
+	font: 16px/24px Tahoma, Verdana, sans-serif;
+	color: #757575;
+	text-decoration: none;
+	background: transparent;
+	}
+.leaflet-container a.leaflet-popup-close-button:hover,
+.leaflet-container a.leaflet-popup-close-button:focus {
+	color: #585858;
+	}
+.leaflet-popup-scrolled {
+	overflow: auto;
+	}
+
+.leaflet-oldie .leaflet-popup-content-wrapper {
+	-ms-zoom: 1;
+	}
+.leaflet-oldie .leaflet-popup-tip {
+	width: 24px;
+	margin: 0 auto;
+
+	-ms-filter: "progid:DXImageTransform.Microsoft.Matrix(M11=0.70710678, M12=0.70710678, M21=-0.70710678, M22=0.70710678)";
+	filter: progid:DXImageTransform.Microsoft.Matrix(M11=0.70710678, M12=0.70710678, M21=-0.70710678, M22=0.70710678);
+	}
+
+.leaflet-oldie .leaflet-control-zoom,
+.leaflet-oldie .leaflet-control-layers,
+.leaflet-oldie .leaflet-popup-content-wrapper,
+.leaflet-oldie .leaflet-popup-tip {
+	border: 1px solid #999;
+	}
+
+
+/* div icon */
+
+.leaflet-div-icon {
+	background: #fff;
+	border: 1px solid #666;
+	}
+
+
+/* Tooltip */
+/* Base styles for the element that has a tooltip */
+.leaflet-tooltip {
+	position: absolute;
+	padding: 6px;
+	background-color: #fff;
+	border: 1px solid #fff;
+	border-radius: 3px;
+	color: #222;
+	white-space: nowrap;
+	-webkit-user-select: none;
+	-moz-user-select: none;
+	-ms-user-select: none;
+	user-select: none;
+	pointer-events: none;
+	box-shadow: 0 1px 3px rgba(0,0,0,0.4);
+	}
+.leaflet-tooltip.leaflet-interactive {
+	cursor: pointer;
+	pointer-events: auto;
+	}
+.leaflet-tooltip-top:before,
+.leaflet-tooltip-bottom:before,
+.leaflet-tooltip-left:before,
+.leaflet-tooltip-right:before {
+	position: absolute;
+	pointer-events: none;
+	border: 6px solid transparent;
+	background: transparent;
+	content: "";
+	}
+
+/* Directions */
+
+.leaflet-tooltip-bottom {
+	margin-top: 6px;
+}
+.leaflet-tooltip-top {
+	margin-top: -6px;
+}
+.leaflet-tooltip-bottom:before,
+.leaflet-tooltip-top:before {
+	left: 50%;
+	margin-left: -6px;
+	}
+.leaflet-tooltip-top:before {
+	bottom: 0;
+	margin-bottom: -12px;
+	border-top-color: #fff;
+	}
+.leaflet-tooltip-bottom:before {
+	top: 0;
+	margin-top: -12px;
+	margin-left: -6px;
+	border-bottom-color: #fff;
+	}
+.leaflet-tooltip-left {
+	margin-left: -6px;
+}
+.leaflet-tooltip-right {
+	margin-left: 6px;
+}
+.leaflet-tooltip-left:before,
+.leaflet-tooltip-right:before {
+	top: 50%;
+	margin-top: -6px;
+	}
+.leaflet-tooltip-left:before {
+	right: 0;
+	margin-right: -12px;
+	border-left-color: #fff;
+	}
+.leaflet-tooltip-right:before {
+	left: 0;
+	margin-left: -12px;
+	border-right-color: #fff;
+	}
+
+/* Printing */
+
+@media print {
+	/* Prevent printers from removing background-images of controls. */
+	.leaflet-control {
+		-webkit-print-color-adjust: exact;
+		print-color-adjust: exact;
+		}
+	}
+</style>
+<style>
+/* VOICE: szybki i spokojny – jedno spojrzenie na przystanku
+   IDEA: tablica połączeń: najpierw lista, mapa dopiero na życzenie
+   PICTURE: duże „Odjazd za” i pasek godzin w każdej karcie
+   COLOUR and TYPE: grafitowe tło, ciemniejsze karty, pomarańczowy akcent tylko na odjazd i główny przycisk; Plus Jakarta Sans
+   LAYOUT: nagłówek skąd/dokąd, zakładki, lista; szczegóły z mapą u góry */
+:root{color-scheme:light dark;
+ --acc:#f2711c;--acc-ink:#fff;
+ --bg:light-dark(#f1f2f5,#0f1115);--card:light-dark(#ffffff,#1a1d24);--card2:light-dark(#f6f7f9,#22262f);
+ --ink:light-dark(#12141a,#eef0f4);--mut:light-dark(#6b7080,#9298a6);--line:light-dark(#e4e6eb,#2a2e38);
+ --ok:#1ea85a;--bad:#ef4d4d;--early:#d98a00;
+ --sa-t:env(safe-area-inset-top,0px);--sa-b:env(safe-area-inset-bottom,0px)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Plus Jakarta Sans",system-ui,sans-serif;overflow:hidden}
+button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;padding:0}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:12px}
+svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+
+/* układ: kolumna na całą wysokość */
+#app{height:100dvh;display:flex;flex-direction:column;max-width:640px;margin:0 auto}
+.bar{flex:none;padding:calc(12px + var(--sa-t)) 16px 10px;background:var(--bg)}
+.mapwrap{flex:none;position:relative;height:42dvh;display:none;background:light-dark(#e6e9ef,#161921)}
+body[data-view=map] .mapwrap{display:block}
+body[data-view=full] .mapwrap{display:block;flex:1;height:auto}
+body[data-view=map] .bar,body[data-view=full] .bar,body[data-view=full] .content{display:none}
+#map{position:absolute;inset:0}
+.content{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:4px 16px calc(28px + var(--sa-b))}
+
+/* nagłówek skąd/dokąd */
+.od{display:grid;grid-template-columns:18px minmax(0,1fr) 48px;gap:12px;align-items:center}
+.od .rail{display:flex;flex-direction:column;align-items:center;gap:4px}
+.od .dot{width:12px;height:12px;border-radius:50%;border:3px solid var(--ink)}.od .dot.b{background:var(--ink)}
+.od .ln{width:2px;height:22px;background:var(--line)}
+.field{display:block;width:100%;text-align:left;padding:6px 0;min-height:44px}
+.field .lbl{display:block;font-size:19px;font-weight:700;letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.field .lbl.ph{color:var(--mut);font-weight:600}
+.swap{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:var(--card2);color:var(--ink)}
+.tabs{display:flex;gap:6px;margin-top:12px}
+.tabs button{flex:1;min-height:40px;border-radius:12px;font-weight:700;font-size:14px;color:var(--mut);background:transparent;border:1px solid var(--line)}
+.tabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+
+/* karty połączeń */
+.res{display:grid;grid-template-columns:96px minmax(0,1fr);gap:14px;width:100%;text-align:left;padding:16px;margin-top:10px;border-radius:20px;background:var(--card);border:1px solid var(--line)}
+.res:active{transform:scale(.99)}
+.cd{line-height:1}
+.cd small{display:block;font-size:13px;color:var(--mut);font-weight:600;margin-bottom:6px}
+.cd b{font-size:46px;font-weight:800;letter-spacing:-.05em}.cd b.sm{font-size:26px;letter-spacing:-.02em}
+.cd em{font-style:normal;font-size:17px;font-weight:700;margin-left:2px}
+.l1{display:flex;align-items:center;gap:8px}
+.lb{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px 0 8px;border-radius:10px;background:var(--c,#296d29);color:#fff}
+.lb b{font-size:17px;font-weight:800}.lb svg{width:18px;height:18px}
+.dur{margin-left:auto;font-size:15px;font-weight:700;color:var(--mut);white-space:nowrap}
+.l2{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;margin-top:10px;font-size:14px;color:var(--mut);font-weight:600}
+.tp{display:inline-block;padding:2px 8px;border-radius:8px;font-weight:800;font-size:15px;white-space:nowrap}
+.tp.go{background:var(--acc);color:var(--acc-ink)}
+.tp.arr{background:var(--card2);color:var(--ink);border:1px solid var(--line)}
+.l2 .w{display:inline-flex;align-items:center;gap:2px}.l2 .w svg{width:15px;height:15px}
+.l3{margin-top:8px;font-size:13px;color:var(--mut);display:flex;flex-wrap:wrap;gap:2px 8px;align-items:center}.l3 b{color:var(--ink);font-weight:700}
+.badge{display:inline-grid;place-items:center;min-width:30px;height:24px;padding:0 6px;border-radius:7px;background:var(--c,#296d29);color:#fff;font-weight:800;font-size:13px;white-space:nowrap}
+.badge.tb{border-radius:12px}
+.dl{font-size:12px;font-weight:700;white-space:nowrap}
+.dl.ok{color:var(--ok)}.dl.bad{color:var(--bad)}.dl.early{color:var(--early)}.dl.off{color:var(--mut);font-weight:600}
+.rt::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--ok);margin-right:5px;vertical-align:2px}
+.tp.go.rt::before{background:#fff}
+
+.note{margin:8px 0 2px;padding:8px 12px;border-radius:12px;background:var(--card2);font-size:12px;font-weight:600;color:var(--mut)}
+.status{padding:16px 2px;color:var(--mut);font-size:15px}.status b{color:var(--ink)}
+.sec{font-size:13px;font-weight:700;color:var(--mut);margin:18px 2px 8px}
+.hint{display:flex;align-items:center;gap:8px;margin-top:10px;padding:10px 12px;border-radius:14px;background:var(--card2);font-size:14px;color:var(--mut)}.hint b{color:var(--ink)}
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;display:flex;align-items:center;gap:6px;min-height:38px;padding:0 13px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:14px;font-weight:600;white-space:nowrap}
+.chip svg{width:16px;height:16px;color:var(--mut)}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+
+/* nagłówek szczegółów */
+.hd{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;margin:0 -16px;padding:12px 16px 10px;background:var(--bg)}
+.hd h2{margin:0;font-size:20px;line-height:1.15;letter-spacing:-.02em;flex:1}
+.ht{flex:1;display:flex;align-items:center;gap:10px;min-width:0}.ht b{display:block;font-size:18px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ht small{display:block;font-size:13px;color:var(--mut)}.ht small b{display:inline;font-size:13px;color:var(--ink)}
+.icbtn{width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:14px;color:var(--ink);background:var(--card2)}
+.icbtn.on{color:#f5b400}.icbtn.on svg{fill:currentColor}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 16px;border-radius:14px;font-weight:700;font-size:14px;background:var(--card2);color:var(--ink);text-decoration:none;flex:1;border:1px solid var(--line)}
+.btn.pri{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
+
+/* oś czasu trasy */
+.trip{list-style:none;margin:4px 0 0;padding:0}
+.trip li{display:grid;grid-template-columns:44px 22px minmax(0,1fr);gap:10px;min-height:30px}
+.trip time{font-size:14px;font-weight:700;text-align:right;padding-top:6px;white-space:nowrap}
+.trip .t{padding:4px 0 14px}.trip .t b{display:block;font-size:15px;line-height:1.3}
+.trip .t small{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin-top:3px;font-size:13px;color:var(--mut)}
+.trip .rl{position:relative}
+.trip .rl::after{content:"";position:absolute;left:9px;top:12px;bottom:-8px;width:4px;border-radius:2px}
+.trip .rl.ride::after{background:var(--lc)}
+.trip .rl.walk::after{left:10px;width:2px;background:repeating-linear-gradient(var(--mut) 0 3px,transparent 3px 7px)}
+.trip .rl i{position:absolute;z-index:1;left:6px;top:8px;width:10px;height:10px;border-radius:50%;background:var(--bg);border:2px solid var(--lc)}
+.trip .rl i.big{left:3px;top:6px;width:16px;height:16px;border-width:4px}
+.trip .rl i.o{border-color:var(--mut)}
+.trip li.minor{min-height:26px}.trip li.minor time{font-size:13px;font-weight:600;color:var(--mut);padding-top:3px}
+.trip li.minor .t{padding:2px 0 8px;font-size:14px;color:var(--mut)}
+.trip li.minor .rl i{top:6px;left:7px;width:8px;height:8px;border-width:2px}
+.trip .more{justify-self:start;align-self:start;text-align:left;font-weight:700;font-size:13.5px;color:var(--ink);padding:3px 12px;margin:0 0 8px;border-radius:999px;background:var(--card2);border:1px solid var(--line);min-height:34px}
+
+/* listy */
+.list{border:1px solid var(--line);border-radius:18px;overflow:hidden;background:var(--card)}
+.row{display:flex;align-items:center;gap:12px;width:100%;padding:11px 14px;text-align:left;min-height:58px}
+.row+.row{border-top:1px solid var(--line)}
+.row .t{flex:1;overflow:hidden}
+.row .t b{display:block;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .t small{display:block;color:var(--mut);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .ic{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:var(--card2);color:var(--mut);flex:none}
+.inp{display:flex;align-items:center;gap:10px;margin-top:10px;padding:0 14px;min-height:50px;border-radius:16px;background:var(--card);border:1px solid var(--line);color:var(--mut)}
+.inp input{flex:1;border:0;outline:0;background:none;font-size:16px;font-weight:600;min-height:48px;color:var(--ink)}
+.deps{border:1px solid var(--line);border-radius:18px;background:var(--card);margin-top:10px;overflow:hidden}
+.dep{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;padding:12px 14px}
+.dep+.dep{border-top:1px solid var(--line)}
+.dep .h b{display:block;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dep .h small{color:var(--mut);font-size:13px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.when{text-align:right;white-space:nowrap;line-height:1.1}
+.when b{font-size:21px;font-weight:800;letter-spacing:-.03em}.when b.sm{font-size:16px}
+.when em{font-style:normal;font-size:13px;font-weight:700;color:var(--mut);margin-left:2px}
+.when small{display:block;font-size:12px;color:var(--mut);font-weight:600;margin-top:2px}
+.dep.cx{opacity:.5}
+.stat{display:flex;gap:10px;margin:10px 0 6px}
+.stat div{flex:1;padding:10px 12px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
+.stat small{display:block;font-size:12px;color:var(--mut);font-weight:600}.stat b{font-size:16px}
+.artbox{border-radius:20px;padding:16px 14px 12px;background:var(--card);border:1px solid var(--line);margin-top:4px}
+.art{width:100%;height:auto;display:block}
+.artcap{margin-top:8px}.artcap b{display:block;font-size:16px}.artcap small{color:var(--mut);font-size:13px}
+.tl{list-style:none;margin:6px 0 0;padding:0}
+.tl li{display:grid;grid-template-columns:46px 24px minmax(0,1fr);gap:8px;padding:8px 0;font-size:15px;border-top:1px solid var(--line)}
+.tl li:first-child{border-top:0}
+.tl time{font-weight:700;white-space:nowrap;font-size:14px}
+.tl .ic{display:grid;justify-items:center;color:var(--mut)}
+
+/* mapa i jej przyciski */
+.mapbtn{position:absolute;z-index:500;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:var(--card);color:var(--ink);border:1px solid var(--line);box-shadow:0 4px 14px #0003}
+.mapbtn.back{left:12px;top:calc(12px + var(--sa-t))}
+.mapbtn.me{right:12px;bottom:12px}.mapbtn.veh{right:12px;bottom:64px}.mapbtn.on{color:var(--acc)}
+.vhint{position:absolute;z-index:500;left:12px;bottom:12px;max-width:calc(100% - 80px);padding:7px 12px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:12px;font-weight:700;color:var(--mut)}
+.vhint[hidden]{display:none}
+.leaflet-container{background:light-dark(#e6e9ef,#161921);font-family:inherit}
+.leaflet-control-attribution{font-size:10px}
+.leaflet-popup-content-wrapper{border-radius:16px;background:var(--card);color:var(--ink)}.leaflet-popup-content{margin:12px}
+.leaflet-popup-tip-container{display:none}
+.pop{display:grid;gap:6px;min-width:190px}
+.pop button{min-height:40px;border-radius:12px;background:var(--card2);font-weight:700;font-size:14px;text-align:left;padding:0 12px}
+.pop small{color:var(--mut);font-size:12px}
+.veh{cursor:pointer;background:none;border:0}
+.vw{position:relative;width:40px;height:40px;display:grid;place-items:center}
+.bus{width:calc(var(--bl,16px) * .44);height:var(--bl,16px);transition:transform .9s ease;filter:drop-shadow(0 1px 2px #0006)}
+.bus svg{display:block;width:100%;height:100%}
+.num{position:absolute;left:calc(50% + var(--bl,16px) * .25);top:calc(50% - var(--bl,16px) * .5 - 9px);min-width:20px;height:16px;padding:0 4px;border-radius:6px;background:var(--card);color:var(--ink);border:1.5px solid var(--c);
+ font:800 10px/13px "Plus Jakarta Sans",sans-serif;text-align:center;box-shadow:0 1px 4px #0003;white-space:nowrap}
+.veh.hl .num{background:var(--c);color:#fff;border-color:#fff;font-size:11px;height:18px;line-height:15px}
+.veh.hl .bus{filter:drop-shadow(0 0 6px var(--c)) drop-shadow(0 2px 3px #0005)}
+.pin{display:grid;place-items:center;width:28px;height:28px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--c,#12141a);border:3px solid #fff;box-shadow:0 2px 6px #0004}
+.pin b{transform:rotate(45deg);color:#fff;font:800 11px "Plus Jakarta Sans",sans-serif}
+.me{width:18px;height:18px;border-radius:50%;background:#2f6bff;border:3px solid #fff;box-shadow:0 0 0 6px #2f6bff33}
+
+/* wybór miejsca */
+.full{position:fixed;inset:0;z-index:1000;background:var(--bg);display:flex;flex-direction:column;padding-top:var(--sa-t);max-width:640px;margin:0 auto}
+.full[hidden],.pickbar[hidden],.cross[hidden]{display:none}
+.full-h{display:flex;align-items:center;gap:8px;padding:12px 12px 8px}
+.full-h input{flex:1;border:1px solid var(--line);outline:0;background:var(--card);border-radius:16px;padding:0 16px;min-height:50px;font-size:16px;font-weight:600}
+.full-h input:focus{border-color:var(--acc)}
+.acts{display:flex;gap:8px;padding:4px 12px 0}
+.acts button{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;background:var(--card);border:1px solid var(--line);border-radius:14px;font-weight:700;font-size:14px}
+.acts svg{color:var(--mut)}
+.scrl{flex:1;overflow-y:auto;padding:0 12px calc(24px + var(--sa-b))}
+.cross{position:absolute;left:50%;top:50%;z-index:600;transform:translate(-50%,-100%);pointer-events:none}
+.pickbar{position:absolute;z-index:600;left:12px;right:12px;bottom:calc(14px + var(--sa-b));padding:14px;display:flex;gap:8px;flex-wrap:wrap;border-radius:20px;background:var(--card);border:1px solid var(--line);box-shadow:0 8px 28px #0003}
+.pickbar span{flex:1 1 100%;font-size:14px;font-weight:600;color:var(--mut)}
+.toast{position:fixed;left:50%;bottom:calc(24px + var(--sa-b));transform:translateX(-50%);z-index:2000;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:14px;font-size:14px;font-weight:600;max-width:90vw}
+.toast[hidden]{display:none}
+
+/* duże godziny w karcie */
+.l2{margin-top:12px;gap:8px}
+.l2 .tp{font-size:19px;padding:3px 10px;border-radius:10px}
+.arrow{flex:1;display:flex;flex-direction:column;align-items:center;font-size:12px;font-weight:700;color:var(--mut);min-width:54px}
+.arrow i{display:block;width:100%;height:2px;background:var(--line);position:relative;margin-bottom:3px}
+.arrow i::after{content:"";position:absolute;right:-1px;top:-4px;border:5px solid transparent;border-left:7px solid var(--line);border-right:0}
+.l3{flex-direction:column;align-items:flex-start;gap:1px;margin-top:10px;font-size:13.5px}
+.l4{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;margin-top:6px;font-size:13px;color:var(--mut);font-weight:600}
+.l4 .w{display:inline-flex;align-items:center;gap:2px}.l4 .w svg{width:15px;height:15px}
+/* podsumowanie trasy nad mapą */
+.sum{flex:none;padding:calc(10px + var(--sa-t)) 16px 12px;background:var(--bg);border-bottom:1px solid var(--line)}
+.sum[hidden]{display:none}
+.sum:not([hidden]) ~ .mapwrap .mapbtn.back{display:none}
+body[data-view=map] .sum:not([hidden]) ~ .mapwrap{height:30dvh}
+.st{display:flex;align-items:center;gap:12px}
+.scd{line-height:1}.scd small{display:block;font-size:12px;color:var(--mut);font-weight:600;margin-bottom:2px}
+.scd b{font-size:34px;font-weight:800;letter-spacing:-.04em}.scd b.sm{font-size:22px}.scd em{font-style:normal;font-size:15px;font-weight:700;margin-left:2px}
+.sl{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:3px;min-width:0}.sl small{font-size:13px;color:var(--mut);font-weight:600;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.srow{display:flex;align-items:center;gap:12px;margin-top:10px}
+.srow .tp{font-size:20px;padding:4px 10px;border-radius:10px;min-width:76px;text-align:center}
+.srow small{display:block;font-size:12px;color:var(--mut);font-weight:600}.srow b{display:block;font-size:16px;line-height:1.25}
+.smeta{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:10px;font-size:13px;color:var(--mut);font-weight:600}
+@media (prefers-reduced-motion:reduce){.bus{transition:none}}
+</style>
+</head>
+<body data-view="list">
+<div id="app">
+  <header class="bar">
+    <div class="od">
+      <div class="rail" aria-hidden="true"><span class="dot"></span><span class="ln"></span><span class="dot b"></span></div>
+      <div>
+        <button class="field" id="f-from"><span class="lbl ph">Skąd jedziesz?</span></button>
+        <button class="field" id="f-to"><span class="lbl ph">Dokąd?</span></button>
+      </div>
+      <button class="swap" id="swap" aria-label="Zamień skąd i dokąd"><svg class="i" viewBox="0 0 24 24"><path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4"/></svg></button>
+    </div>
+    <div class="tabs" id="tabs"><button data-tab="plan" class="on">Połączenia</button><button data-tab="stops">Przystanki</button></div>
+  </header>
+
+  <section class="sum" id="sum" hidden></section>
+
+  <div class="mapwrap" id="mapwrap">
+    <div id="map"></div>
+    <button class="mapbtn back" data-act="back" aria-label="Wróć"><svg class="i" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <button class="mapbtn veh" id="fab-veh" aria-label="Pokaż wszystkie pojazdy"><svg class="i" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="15" rx="3"/><path d="M5 11h14M8 21v-3M16 21v-3"/></svg></button>
+    <button class="mapbtn me" id="fab-me" aria-label="Moja lokalizacja"><svg class="i" viewBox="0 0 24 24"><path d="M3 11l18-8-8 18-2-8z"/></svg></button>
+    <div class="vhint" id="vhint" hidden>Przybliż mapę, aby zobaczyć autobusy</div>
+    <svg class="cross" id="cross" hidden width="34" height="42" viewBox="0 0 36 44"><path d="M18 42S4 27 4 17a14 14 0 0 1 28 0c0 10-14 25-14 25z" fill="#f2711c" stroke="#fff" stroke-width="3"/><circle cx="18" cy="17" r="5" fill="#fff"/></svg>
+    <div class="pickbar" id="pickbar" hidden><span id="pk-near">Przesuń mapę albo kliknij przystanek</span><button class="btn" id="pk-cancel">Anuluj</button><button class="btn pri" id="pk-ok">Wybierz punkt</button></div>
+  </div>
+
+  <main class="content" id="sb"></main>
+</div>
+
+<div class="full" id="picker" hidden>
+  <div class="full-h">
+    <button class="icbtn" id="pk-back" aria-label="Wróć"><svg class="i" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <input id="pk-q" type="search" placeholder="Przystanek, miejsce lub adres" autocomplete="off" enterkeyhint="search">
+  </div>
+  <div class="acts">
+    <button id="pk-gps"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7"/></svg>Moja lokalizacja</button>
+    <button id="pk-map"><svg class="i" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Wskaż na mapie</button>
+  </div>
+  <div class="scrl" id="pk-list"></div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+'use strict';
+
+/* ============ KONFIGURACJA ============ */
+const CFG = {
+  api: 'https://api.zbiorkom.live/api6-open/lublin',
+  proxies: ['', 'https://corsproxy.io/?url='],          // '' = bezpośrednio, dalej zapasowe pośredniki
+  geocoder: 'https://nominatim.openstreetmap.org/search',
+  tiles: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',   // ulice, budynki, nazwy
+  tilesAttr: '© OpenStreetMap, © CARTO',
+  bbox: [22.40, 51.15, 22.75, 51.33],
+  center: [51.2465, 22.5684],
+  walkSpeed: 80, detour: 1.3, nearR: 900, maxStops: 8,
+  refresh: { plan: 30000, deps: 20000, veh: 10000 },
+  stopsTTL: 12 * 3600e3,
+  vehZoom: 15, stopZoom: 14.5,
+};
+
+const POIS = [
+  { label: 'Dworzec PKP Lublin Główny', sub: 'Plac Dworcowy', lat: 51.2297, lon: 22.5667, tags: 'pkp pociag kolej' },
+  { label: 'Dworzec autobusowy (Dworzec Lublin)', sub: 'Dworcowa', near: 'Dworzec Lublin', tags: 'pks autobusy metropolitalny' },
+  { label: 'Stare Miasto', sub: 'Brama Krakowska', lat: 51.2484, lon: 22.5680, tags: 'starowka rynek ratusz' },
+  { label: 'Brama Krakowska', sub: 'Stare Miasto', lat: 51.2477, lon: 22.5664 },
+  { label: 'Zamek Lubelski', sub: 'Muzeum Narodowe', lat: 51.2505, lon: 22.5724, tags: 'muzeum' },
+  { label: 'Plac Litewski', sub: 'Krakowskie Przedmieście', lat: 51.2484, lon: 22.5592, tags: 'centrum deptak' },
+  { label: 'Ogród Saski', sub: 'Park', near: 'Ogród Saski', tags: 'park' },
+  { label: 'Centrum Spotkania Kultur', sub: 'Plac Teatralny', lat: 51.2466, lon: 22.5497, tags: 'csk teatr' },
+  { label: 'UMCS', sub: 'Plac M. Curie-Skłodowskiej', lat: 51.2465, lon: 22.5418, tags: 'uczelnia uniwersytet studia' },
+  { label: 'KUL', sub: 'Al. Racławickie 14', lat: 51.2472, lon: 22.5487, tags: 'uczelnia uniwersytet katolicki' },
+  { label: 'Politechnika Lubelska', sub: 'Nadbystrzycka 38', near: 'Politechnika', tags: 'uczelnia pollub' },
+  { label: 'Galeria Olimp', sub: 'Al. Spółdzielczości Pracy', near: 'Olimp', tags: 'centrum handlowe sklepy' },
+  { label: 'Galeria Labirynt', sub: 'Sowińskiego', near: 'Galeria Labirynt', tags: 'centrum handlowe sklepy' },
+  { label: 'Lublin Plaza', sub: 'Lipowa 13', lat: 51.2453, lon: 22.5531, tags: 'centrum handlowe sklepy galeria' },
+  { label: 'Tarasy Zamkowe', sub: 'Al. Tysiąclecia', near: 'Muzeum Narodowe - Zamek', tags: 'centrum handlowe sklepy galeria' },
+  { label: 'Outlet Center', sub: 'Mełgiewska', near: 'Outlet Center', tags: 'sklepy galeria' },
+  { label: 'Park Bronowice', sub: 'Bronowice', near: 'Park Bronowice', tags: 'park' },
+  { label: 'Arena Lublin', sub: 'Stadion', near: 'Arena Lublin', tags: 'stadion mecz motor' },
+  { label: 'Targi Lublin', sub: 'Dworcowa', near: 'Targi Lublin', tags: 'targi' },
+  { label: 'Szpital SPSK4 (Jaczewskiego)', sub: 'Jaczewskiego 8', near: 'Jaczewskiego', tags: 'szpital' },
+  { label: 'Szpital Wojewódzki', sub: 'Kraśnicka', near: 'Szpital Wojewódzki', tags: 'szpital' },
+  { label: 'Muzeum Wsi Lubelskiej (Skansen)', sub: 'Warszawska 96', near: 'Skansen', tags: 'muzeum skansen' },
+  { label: 'Majdanek', sub: 'Droga Męczenników Majdanka', near: 'Majdanek - pomnik', tags: 'muzeum' },
+  { label: 'Zalew Zemborzycki', sub: 'Marina', near: 'Marina', tags: 'jezioro plaza' },
+  { label: 'Port Lotniczy Lublin', sub: 'Świdnik', near: 'Port Lotniczy Lublin - odloty', tags: 'lotnisko samolot' },
+  { label: 'IKEA', sub: 'Turystyczna', near: 'IKEA', tags: 'sklep meble' },
+].map(p => ({ ...p, type: 'poi' }));
+// miejsca opisane nazwą przystanku dostają jego współrzędne, gdy znamy już listę przystanków
+function resolvePois() {
+  for (const p of POIS) {
+    p.n = norm(`${p.label} ${p.sub} ${p.tags || ''}`);
+    if (p.near) { const g = Data.groups.get(p.near); if (g) { p.lat = g.lat; p.lon = g.lon; } }
+  }
+  POIS.splice(0, POIS.length, ...POIS.filter(p => Number.isFinite(p.lat)));
+}
+const nearText = p => { const n = Data.nearest(p); return n ? `najbliżej: ${n.s.name} · ${Math.round(n.d)} m` : ''; };
+
+/* ============ NARZĘDZIA ============ */
+const $ = (s, r = document) => r.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const norm = s => String(s || '').toLowerCase().replace(/ł/g, 'l').normalize('NFD').replace(/[̀-ͯ]/g, '');
+const dist = (a, b) => { const r = Math.PI / 180, dLa = (b.lat - a.lat) * r, dLo = (b.lon - a.lon) * r;
+  const x = Math.sin(dLa / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLo / 2) ** 2;
+  return 2 * 6371e3 * Math.asin(Math.sqrt(x)); };
+const walkMin = m => Math.max(1, Math.round(m * CFG.detour / CFG.walkSpeed));
+const hhmm = ms => new Date(ms).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' });
+const inMin = ms => Math.round((ms - Date.now()) / 60000);
+// duże odliczanie: „8 min”, „teraz” albo godzina
+const countdown = (ms, cls = '') => { const m = inMin(ms);
+  return m <= 0 ? `<b class="sm ${cls}">teraz</b>` : m < 60 ? `<b class="${cls}">${m}</b><em>min</em>` : `<b class="sm ${cls}">${hhmm(ms)}</b>`; };
+const isTrolley = t => t === 11 || t === 800;
+const plural = (n, a, b, c) => n === 1 ? a : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)) ? b : c;
+const toast = msg => { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => t.hidden = true, 3000); };
+const setUpd = txt => { const el = $('#upd-t'); if (el) el.textContent = txt; };
+const ICON = {
+  walk: '<svg class="i" viewBox="0 0 24 24"><circle cx="13" cy="4" r="2"/><path d="M9 21l2-6 3 3v3M7 12l3-4 4 1 2 3 3 1M10 8l1 7"/></svg>',
+  bus: '<svg class="i" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="15" rx="3"/><path d="M5 11h14M8 21v-3M16 21v-3"/></svg>',
+  pin: '<svg class="i" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>',
+  star: '<svg class="i" viewBox="0 0 24 24"><path d="M12 3l2.8 5.8 6.2.9-4.5 4.4 1 6.2L12 17.4 6.5 20.3l1-6.2L3 9.7l6.2-.9z"/></svg>',
+  clock: '<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  flag: '<svg class="i" viewBox="0 0 24 24"><path d="M5 21V4h11l-2 4 2 4H5"/></svg>',
+  nav: '<svg class="i" viewBox="0 0 24 24"><path d="M3 11l18-8-8 18-2-8z"/></svg>',
+  search: '<svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>',
+  back: '<svg class="i" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>',
+};
+const badge = (line, color, type) => `<span class="badge${isTrolley(type) ? ' tb' : ''}" style="--c:${esc(color || '#296d29')}">${esc(line)}</span>`;
+const walkLink = (lat, lon) => `https://www.google.com/maps/dir/?api=1&destination=${lat},${lon}&travelmode=walking`;
+
+const Store = {
+  get(k, d) { try { const v = localStorage.getItem('lubus.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('lubus.' + k, JSON.stringify(v)); } catch { /* brak miejsca */ } },
+};
+
+/* ============ TRYB PODGLĄDU (gdy serwer ZTM jest niedostępny) ============ */
+// Pełna lista przystanków ZTM Lublin wbudowana w plik: [nazwa, słupek, lon, lat, kierunek, "linie"]
+const STOPS = [["Zajezdnia Hutnicza","",22.595669,51.241831,"Węglin","12,15,26,31,33,42,57,78,79,85"],["Ogród Saski","01",22.551403,51.247361,"Lipowa - cmentarz","4,8,13,15,20,32,40,44,74,151,155,158,302,950,N2,N3"],["Ogród Saski","03",22.550553,51.247697,"KUL","2,3,4,7,8,13,15,18,20,26,31,44,55,57,74,150,151,155,158,N2,N3"],["Krakowskie Przedmieście","02",22.552806,51.247642,"Mościckiego/Plac Litewski","3,7,26,40,55,302"],["Krakowskie Przedmieście","04",22.553647,51.247642,"Plac Litewski","2,18,31,32,57,150"],["Plac Litewski","01",22.557959,51.249351,"Ogród Saski","2,18,26,31,32,40,57,150,302"],["Plac Litewski","02",22.558136,51.249044,"Muzeum Narodowe - Zamek","2,18,26,31,32,40,57,150,302"],["Brama Krakowska","01",22.566163,51.248384,"Muzeum Narodowe - Zamek","5,6,17,22,24,25,39,52,156,160,N1,N2"],["Brama Krakowska","02",22.566553,51.2468,"Plac Wolności","39,N1,N2"],["Brama Krakowska","04",22.567022,51.246553,"Zamojska","5,6,17,22,23,24,25,52,156,160,950"],["Plac Wolności","01",22.562906,51.2468,"Okopowa","3,7,13,39,55,159,N1,N2,N3"],["Plac Wolności","02",22.563109,51.246813,"Zamojska","3,7,13,39,55,159,N1,N2,N3"],["Mościckiego","02",22.559453,51.245244,"Plac Wolności","3,7,13,39,55,159,N1,N2,N3"],["Konopnicka","01",22.556733,51.243433,"Muzyczna","39,159,N1"],["Lipowa - cmentarz","01",22.55248,51.244176,"MPWiK","4,8,15,20,32,40,44,74,151,155,158,302,950"],["Lipowa - cmentarz","02",22.552806,51.243994,"Ogród Saski","4,8,15,20,32,40,44,74,151,155,158,302"],["Okopowa","01",22.55505,51.245397,"Mościckiego","13,N2,N3"],["Okopowa","02",22.555525,51.24537,"Ogród Saski","3,7,13,55,N2,N3"],["Kosmowskiej","01",22.538383,51.259258,"Braci Wieniawskich","13,29,42"],["Kosmowskiej","02",22.537908,51.25821,"Nowickiego","13,29,42"],["Braci Wieniawskich","01",22.541664,51.262638,"Kaprysowa","13,29,42"],["Braci Wieniawskich","02",22.540628,51.260942,"Kosmowskiej","13,29,42"],["Kaprysowa","01",22.542095,51.26541,"Rondo Kilara","13,29,42"],["Kaprysowa","02",22.541534,51.264034,"Braci Wieniawskich","13,29,42"],["Harnasie","01",22.542872,51.272278,"Os. Szymanowskiego","12,15,34,36,47,55,302"],["Harnasie","02",22.543314,51.271837,"Rondo Kilara","12,15,34,36,47,55,302"],["Os. Szymanowskiego","01",22.543433,51.275925,"Zelwerowicza","12,15,34,36,47,55,302"],["Os. Szymanowskiego","02",22.542872,51.274803,"Harnasie","12,15,34,36,47,55,302"],["Karkonoska","01",22.544911,51.280962,"Koncertowa","12,15,34,36,55,302"],["Karkonoska","02",22.54462,51.28014,"Zelwerowicza","12,15,34,36,55,302"],["Koncertowa","01",22.545362,51.28253,"Poligonowa/Nasturcjowa","12,15,34,36,55,302"],["Koncertowa","02",22.545224,51.282478,"Karkonoska","12,15,29,34,36,55,302"],["Dolna 3 Maja","01",22.560602,51.25256,"Plac Litewski","2,18,26,31,32,40,57,150,302"],["Zelwerowicza","01",22.544106,51.27773,"Karkonoska","12,15,34,36,55,302"],["Zelwerowicza","02",22.543581,51.277045,"Os. Szymanowskiego","12,15,34,36,47,55,302"],["Zelwerowicza","03",22.542885,51.277529,"Górki Czechowskie","47"],["Zelwerowicza","04",22.544653,51.27726,"Paderewskiego","12,Biała"],["Puławska","01",22.532553,51.254255,"Popiełuszki","2,8,13"],["Puławska","02",22.531786,51.254336,"Głowackiego","2,8,13"],["Głowackiego","01",22.537215,51.252972,"Puławska","2,8,13"],["Głowackiego","02",22.53657,51.2531,"Galeria Labirynt","2,8,13"],["Galeria Labirynt","01",22.541125,51.252031,"Kiepury","15,55,303"],["Galeria Labirynt","02",22.541232,51.251398,"KUL","2,8,13,15,55"],["Galeria Labirynt","04",22.54006,51.25129,"Sowińskiego","303"],["Wieniawa - stadion","02",22.544275,51.251122,"KUL","12,44,74"],["Lubomelska","02",22.554489,51.252806,"Muzeum Narodowe - Zamek","34,301,302,Zielona"],["Czechowska","01",22.548108,51.25095,"Paganiniego","12,44,74"],["Czechowska","02",22.550876,51.251978,"Wieniawa - stadion","12,44,74"],["Szewska","02",22.566478,51.251083,"Brama Krakowska","5,6,17,22,23,24,25,39,52,N1,N2"],["Paganiniego","01",22.552525,51.254208,"Oratoryjna","12,23,34,74,302"],["Paganiniego","02",22.550036,51.253748,"Szeligowskiego","29,44,N1"],["Paganiniego","03",22.550615,51.253822,"Rogowskiego","29,44,N1"],["Paganiniego","04",22.55207,51.254605,"Czechowska","12,23,34,74,302"],["Oratoryjna","01",22.553689,51.258897,"Orfeusz","12,23,34,74,302"],["Oratoryjna","02",22.553258,51.258998,"Paganiniego","12,23,34,74,302"],["Orfeusz","01",22.551964,51.263186,"Żelazowej Woli","12,15,23,34,36,44,55,74,302,303,N1"],["Orfeusz","02",22.551791,51.26183,"Oratoryjna","12,23,34,74,302"],["Orfeusz","03",22.553292,51.262412,"Rondo Kamińskiego","36"],["Orfeusz","04",22.55042,51.262558,"Kiepury","15,44,55,303,N1"],["Skrzypcowa","02",22.550431,51.265204,"Orfeusz","12,15,23,34,36,44,55,74,302,303,N1"],["Żelazowej Woli","01",22.546326,51.267102,"Rondo Kilara","12,13,15,29,34,36,42,47,55,302"],["Rondo Kilara","01",22.54298,51.2678,"Harnasie","12,15,34,36,47,55,302"],["Rondo Kilara","02",22.542421,51.267111,"Kaprysowa","13,29,42"],["Rondo Kilara","04",22.543913,51.267239,"Żywnego/Skrzypcowa","12,13,15,29,34,36,42,47,55,302"],["Rogowskiego","01",22.540347,51.256733,"Kosmowskiej","29"],["Rogowskiego","02",22.539441,51.256861,"Paganiniego","29"],["Kiepury","01",22.545787,51.258417,"Orfeusz","15,55,303"],["Kiepury","02",22.545528,51.258677,"Galeria Labirynt","15,55,303"],["Os. Lipińskiego","01",22.546099,51.257842,"Orfeusz","44,N1"],["Os. Lipińskiego","02",22.545646,51.257355,"Paganiniego","44,N1"],["Szpital Dziecięcy","02",22.559116,51.260814,"Chodźki - szpital","29,N1"],["Organowa","01",22.558567,51.257701,"Szpital Dziecięcy/Rondo Kamińskiego","29,40,N1"],["Organowa","02",22.558329,51.258487,"Paganiniego/Prusa","29,40,N1"],["Rondo Kamińskiego","01",22.560381,51.263467,"Młodej Polski","26,36,47,74,156,160"],["Rondo Kamińskiego","02",22.55954,51.263047,"Wydział Farmaceutyczny","26,36,40,47,74,156,160,950"],["Rondo Kamińskiego","04",22.558136,51.262344,"Organowa","40"],["Młodej Polski","01",22.558299,51.266005,"Akademia W. Pola","26,47,74,156,160"],["Młodej Polski","02",22.557856,51.266947,"Rondo Kamińskiego","26,47,74,156,160,950"],["Śliwińskiego","01",22.556355,51.273726,"Paderewskiego","17,23,26,29,42,44,156,160,303,N1"],["Śliwińskiego","02",22.556603,51.272987,"Młodej Polski/Żywnego","17,23,26,29,42,44,156,160,303,950,N1"],["Paderewskiego","01",22.553866,51.276649,"Choiny/Nasturcjowa","17,23,26,29,N1"],["Paderewskiego","02",22.553873,51.276212,"Paderewskiego","12,17,23,26,29,303,N1"],["Paderewskiego","03",22.553226,51.277327,"Zelwerowicza","12"],["Paderewskiego","04",22.554449,51.276367,"Śliwińskiego","17,23,26,29,42,44,156,160,303,950,N1"],["Paderewskiego","05",22.554009,51.277736,"Pienińska","29,44,156,160,303"],["Paderewskiego","06",22.55574,51.27683,"Stefczyka","23,42,44,Biała"],["Pienińska","01",22.553129,51.280709,"Choiny","29,44,156,160,303"],["Pienińska","02",22.553194,51.279152,"Paderewskiego","29,44,156,160,303,950"],["Choiny","01",22.550769,51.284259,"Poligonowa","29,44,156,160,303"],["Choiny","02",22.550393,51.284387,"Pienińska","6,8,12,15,18,26,29,36,44,156,160,303,922,950"],["Kosynierów","02",22.577076,51.276353,"Dożynkowa","74"],["Laurowa","02",22.58377,51.27803,"Kosynierów","16,74"],["Narcyzowa","01",22.595762,51.278849,"Rudnik","16,74"],["Narcyzowa","02",22.594598,51.278915,"Bluszczowa","16,74"],["Żywnego","01",22.553465,51.268417,"Akademia W. Pola","13,23,29,42,44,47,74,303,N1"],["Żywnego","02",22.551467,51.26797,"Żelazowej Woli","13,23,29,42,44,47,74,303,N1"],["Akademia W. Pola","01",22.558545,51.270047,"Śliwińskiego","17,23,26,29,42,44,156,160,303,N1"],["Akademia W. Pola","02",22.559356,51.269339,"Ceramiczna","13,17"],["Ceramiczna","01",22.562625,51.270033,"Akademia W. Pola","13,17"],["Ceramiczna","02",22.564932,51.269994,"WSPA","13,17"],["WSPA","01",22.568456,51.269914,"Ceramiczna","13,17"],["WSPA","02",22.568943,51.269808,"Związkowa","13,17"],["Rapackiego","01",22.566667,51.2734,"Ceramiczna","13,17"],["Rapackiego","02",22.567285,51.273357,"Bursaki","13,17"],["Bursaki","01",22.570162,51.271441,"Rapackiego","13,17"],["Bursaki","02",22.570158,51.272819,"Związkowa","13,17"],["Bluszczowa","01",22.587528,51.278455,"Narcyzowa","16,74"],["Bluszczowa","02",22.58906,51.278648,"Laurowa","16,74"],["Strzeszewskiego","01",22.580375,51.275961,"Goździkowa","16"],["Strzeszewskiego","02",22.579865,51.274904,"Węglarza","16"],["Goździkowa","01",22.581947,51.277777,"Bluszczowa","16,74"],["Goździkowa","02",22.580788,51.277052,"Strzeszewskiego","16"],["Szeligowskiego","01",22.556626,51.254315,"Organowa","23,29,N1"],["Zajezdnia Stefczyka","",22.563383,51.274403,"Koncertowa","2,4,6,7,8,12,15,17,18,23,26,29,32,34,36,37,40,42,44,47,52,54,55,74,160,302,801,Biała"],["Prusa","01",22.56555,51.257335,"Jaczewskiego","26,29"],["Prusa","02",22.563563,51.25529,"Dolna 3 Maja","23,26,29,40"],["Prusa","03",22.563013,51.255552,"Organowa","23,40"],["Jaczewskiego","01",22.567583,51.259325,"Chodźki - szpital","26,29,47,154,156,160,N1"],["Jaczewskiego","02",22.568781,51.258832,"Unicka","47,154,156,160,950,N1"],["Chodźki - szpital","01",22.564825,51.260982,"Rondo Kamińskiego","2,26,36,40,47,156,160"],["Chodźki - szpital","02",22.565561,51.260375,"Jaczewskiego","26,29,47,154,156,160,950,N1"],["Chodźki - szpital","03",22.564251,51.260941,"Zajezdnia Grygowej","40,154"],["Chodźki - szpital","05",22.56426,51.260762,"Organowa","29,N1"],["Wydział Farmaceutyczny","02",22.563467,51.262344,"Chodźki - szpital","26,40,47,156,160,950"],["Węglarza","01",22.582938,51.269527,"Poziomkowa","13,31"],["Węglarza","02",22.581589,51.269967,"Związkowa","13,31"],["Węglarza","03",22.58258,51.270279,"Strzeszewskiego","16"],["Węglarza","04",22.582167,51.269262,"Ustronie","16"],["Poziomkowa","01",22.58985,51.2695,"Nasturcjowa","13,31"],["Poziomkowa","02",22.58851,51.27008,"Węglarza","13,31"],["Nasturcjowa","02",22.59246,51.26869,"Poziomkowa","6,13,26,31,55"],["Nasturcjowa","03",22.59347,51.26911,"Zajezdnia Grygowej","13,31"],["Probostwo","01",22.568414,51.252204,"Czwartek","156,160,N1"],["Probostwo","02",22.568631,51.252806,"Brama Krakowska","156,160,950,N1"],["Czwartek","01",22.570314,51.255331,"Unicka","47,156,160,N1"],["Czwartek","02",22.569687,51.254462,"Probostwo","47,156,160,950,N1"],["Unicka","01",22.572446,51.258887,"Morzyckiej","17,24,31"],["Unicka","02",22.571963,51.258203,"Czwartek","47,156,160,950,N1"],["Unicka","03",22.571465,51.258845,"Jaczewskiego","47,154,156,160,N1"],["Unicka","04",22.572677,51.258236,"Walecznych","17,24,31,154"],["Unicka","05",22.573149,51.258148,"Unicka","24"],["Sapiehy","02",22.572278,51.260381,"Unicka","17,24,31"],["Morzyckiej","01",22.572751,51.262965,"Olimp","17,18,24,31,74"],["Olimp","01",22.572839,51.265711,"Związkowa","17,18,24,31,74"],["Olimp","02",22.572741,51.266947,"Sapiehy","17,18,24,31,74"],["Związkowa","01",22.5734,51.270033,"Dożynkowa","18,24,74"],["Związkowa","02",22.572989,51.269232,"Olimp","17,18,24,31,74"],["Związkowa","03",22.572558,51.269753,"WSPA","13,17"],["Związkowa","05",22.574754,51.269689,"Węglarza","13,31"],["Dożynkowa","01",22.574004,51.275946,"IKEA","18,23,24,42"],["Dożynkowa","02",22.573572,51.27501,"Związkowa","18,24,74"],["Dożynkowa","03",22.575037,51.275626,"Goździkowa","74"],["Dożynkowa","05",22.57276,51.275677,"Bursaki II","23,42"],["IKEA","01",22.575169,51.281099,"Elizówka - giełda","18,23,24,42"],["IKEA","02",22.574536,51.28017,"Dożynkowa","18,23,24,42"],["IKEA","03",22.57407,51.28058,"Nasutowska IKEA","23,42"],["Elizówka - giełda","01",22.57968,51.287956,"Elizówka bloki","18"],["Elizówka - giełda","02",22.579401,51.288097,"Elizówka bloki","18,23,42"],["Elizówka - giełda","03",22.579865,51.287608,"Zajezdnia Stefczyka","18,23,42"],["Elizówka - giełda","04",22.577875,51.289218,"IKEA wiadukt","24"],["Elizówka - giełda","05",22.578213,51.288259,"Ciecierzyn I","24"],["Muzeum Narodowe - Zamek","01",22.569494,51.251497,"Plac Singera","2,5,6,17,18,22,24,25,29,31,32,34,39,52,57,150,301,N2,Zielona"],["Muzeum Narodowe - Zamek","02",22.571047,51.251557,"Dolna 3 Maja","2,5,6,17,18,22,23,24,25,29,31,32,34,39,52,57,150,301,922,N2"],["Ruska","01",22.571986,51.252879,"Plac Singera","47"],["Ruska","02",22.57191,51.25296,"Czwartek","47"],["Plac Singera","01",22.576692,51.25296,"Krzemieniecka","2,6,16,18,22,25,32,34,39,47,57,150,301,N2"],["Plac Singera","02",22.576497,51.253234,"Muzeum Narodowe - Zamek","2,6,16,18,22,25,32,34,39,47,57,150,301,922,N2"],["Plac Singera","03",22.575445,51.253468,"Walecznych","17,24,31,154"],["Walecznych","01",22.575278,51.255621,"Unicka","17,24,31,154"],["Walecznych","02",22.575083,51.255472,"Muzeum Narodowe - Zamek","17,24,31,154"],["Szwedzka","01",22.571479,51.262412,"Rondo Kamińskiego","36,74"],["Szwedzka","02",22.571436,51.262064,"Andersa - cmentarz","36"],["Rondo Dmowskiego","01",22.574442,51.249886,"Targ Pod Zamkiem","16,29,154"],["Rondo Dmowskiego","03",22.576228,51.250742,"Montażowa","5,52,Zielona"],["Stefczyka","01",22.563194,51.275983,"Paderewskiego","23,42"],["Stefczyka","02",22.564616,51.275704,"Bursaki II","23,42"],["Bursaki II","01",22.56977,51.27577,"Stefczyka","23,42"],["Bursaki II","02",22.571014,51.275517,"Dożynkowa","23,42"],["IKEA wiadukt","02",22.575483,51.283015,"IKEA","18,23,24,42"],["Nasutowska IKEA","01",22.56844,51.28137,"Kupiecka IKEA","23,42"],["Nasutowska IKEA","02",22.570209,51.28084,"IKEA","23,42"],["Kupiecka IKEA","01",22.56879,51.28527,"Zajezdnia Grygowej","23"],["Kupiecka IKEA","02",22.56878,51.28527,"Nasutowska IKEA","23,29"],["Kupiecka IKEA","03",22.5689,51.28527,"Zajezdnia Grygowej","42"],["Kupiecka IKEA","04",22.56889,51.28527,"Nasutowska IKEA","12,42"],["Krzemieniecka","01",22.580943,51.255658,"Rondo Berbeckiego","6,16,18,32,34,39,47,57,150,301,N2"],["Krzemieniecka","02",22.57981,51.255472,"Plac Singera","6,16,18,32,34,39,47,57,150,301,N2"],["Rondo Berbeckiego","01",22.58424,51.257577,"Kleeberga","6,16,18,32,34,39,47,57,150,301,N2"],["Rondo Berbeckiego","02",22.584109,51.257762,"Krzemieniecka","6,16,18,32,34,39,47,57,150,301,N2"],["Rondo Berbeckiego","04",22.58335,51.25881,"Andersa - cmentarz","18,32,36"],["Rondo Berbeckiego","05",22.583081,51.258652,"Kleeberga","36"],["Kleeberga","01",22.589191,51.257515,"Kalinowszczyzna","34,36,39,47,57,150,N2"],["Kleeberga","02",22.590553,51.257168,"Rondo Berbeckiego","34,36,39,47,57,150,N2"],["Koryznowej","01",22.586026,51.260278,"Trześniowska","6,16,301"],["Koryznowej","02",22.585953,51.260266,"Rondo Berbeckiego","6,16,301"],["Andersa - cmentarz","01",22.579853,51.259258,"Rondo Berbeckiego","18,32,36"],["Andersa - cmentarz","02",22.578471,51.259799,"Morzyckiej","18,36"],["Turka II","01",22.66876,51.28269,"Turka - szkoła","72"],["Turka II","02",22.66943,51.28312,"Turka - Dębowa","72"],["Walecznych - cmentarz","01",22.580825,51.263112,"Ustronie","32"],["Walecznych - cmentarz","02",22.580729,51.263193,"Andersa - cmentarz","32"],["Turka - szkoła","01",22.6783,51.28668,"Turka - ogródki działkowe","72"],["Turka - szkoła","02",22.67681,51.28635,"Turka II","72"],["Turka - ogródki działkowe","01",22.7005,51.29024,"Turka - Łuszczów Pierwszy","72"],["Turka - ogródki działkowe","02",22.69754,51.28916,"Turka - szkoła","72"],["Turka - Łuszczów Pierwszy","01",22.71216,51.29457,"Łuszczów Pierwszy - cmentarz","72"],["Turka - Łuszczów Pierwszy","02",22.70964,51.2936,"Turka - ogródki działkowe","72"],["Łuszczów Pierwszy - cmentarz","01",22.72579,51.3013,"Łuszczów Pierwszy","72"],["Łuszczów Pierwszy - cmentarz","02",22.72476,51.30088,"Turka - Łuszczów Pierwszy","72"],["Łuszczów Pierwszy","01",22.73515,51.29732,"Łuszczów Pierwszy - szkoła","72"],["Łuszczów Pierwszy","02",22.73429,51.29774,"Łuszczów Pierwszy - cmentarz","72"],["Łuszczów Pierwszy - szkoła","01",22.73429,51.29774,"Łuszczów Drugi","72"],["Łuszczów Pierwszy - szkoła","02",22.73866,51.2943,"Łuszczów Pierwszy","72"],["Łuszczów Drugi","01",22.7452,51.28304,"Łuszczów Drugi - Nowiny","72"],["Łuszczów Drugi","02",22.74467,51.28382,"Łuszczów Pierwszy - szkoła","72"],["Łuszczów Drugi - Nowiny","01",22.75091,51.27519,"","72"],["Łuszczów Drugi - Nowiny","02",22.75103,51.27557,"Łuszczów Drugi","72"],["Ustronie","01",22.584477,51.264255,"Trześniowska","16,32"],["Ustronie","02",22.585578,51.264055,"Walecznych - cmentarz","16,32"],["Trześniowska","01",22.589225,51.262124,"Niepodległości/Kasztanowa","6,32,301"],["Trześniowska","02",22.589268,51.262198,"Koryznowej","6,32,301"],["Daszyńskiego","01",22.598668,51.262187,"Niepodległości","32,301"],["Daszyńskiego","02",22.598494,51.262224,"Kasztanowa","6,32,54,301"],["Niepodległości","01",22.593597,51.258021,"Daszyńskiego","6"],["Niepodległości","02",22.594005,51.257736,"Trześniowska","6,32"],["Targ Pod Zamkiem","01",22.573559,51.245952,"Rondo Lubelskiego Lipca","16,29,154"],["Targ Pod Zamkiem","02",22.574372,51.247388,"Muzeum Narodowe - Zamek","16,23,29,154"],["Zamojska","01",22.568931,51.242051,"Rondo Lubelskiego Lipca","3,5,6,7,13,17,22,23,24,25,52,55,156,159,160,950,N3"],["Zamojska","02",22.569406,51.24155,"Brama Krakowska","3,5,6,7,13,17,22,24,25,52,55,156,159,160,N3"],["Kasztanowa","01",22.593684,51.26123,"Daszyńskiego","32,301"],["Kasztanowa","02",22.593684,51.261317,"Trześniowska","32,301"],["Turystyczna Leclerc","01",22.597879,51.251544,"Turystyczna","2,22,57"],["Turystyczna Leclerc","02",22.597869,51.251757,"Kalinowszczyzna","2,22,57,922"],["Turystyczna","01",22.604322,51.254525,"Zadębie PKP","2,22"],["Turystyczna","02",22.60206,51.253604,"Turystyczna Leclerc","2,22,922"],["Turystyczna","04",22.603652,51.254234,"Turystyczna Leclerc","21,57"],["Zadębie PKP","01",22.61198,51.25792,"Kijańska","2,22"],["Zadębie PKP","02",22.613445,51.258717,"Turystyczna","2,22,922"],["Kijańska","01",22.621329,51.260542,"Łagiewnicka","2,22"],["Kijańska","02",22.622235,51.260854,"Zadębie PKP","2,22,922"],["Łagiewnicka","01",22.625364,51.261503,"Kasprowicza - Wólka","2,22"],["Kasprowicza - Wólka","01",22.629292,51.262906,"Wólka","2,22"],["Kasprowicza - Wólka","02",22.630694,51.263747,"Kijańska","2,22,922"],["Zabytkowa","01",22.630273,51.273281,"Lipeckiego","22"],["Zabytkowa","02",22.630262,51.2732,"Wólka","22,922"],["Lipeckiego","01",22.626064,51.281042,"Łysakowska","22"],["Lipeckiego","02",22.62627,51.280782,"Zabytkowa","22,922"],["Łysakowska","01",22.624246,51.284792,"Rudnik PKP","22"],["Łysakowska","02",22.624803,51.283894,"Lipeckiego","22,922"],["Rudnik PKP","01",22.625745,51.289128,"Zagrodna","22"],["Rudnik PKP","02",22.624501,51.28835,"Łysakowska","22,922"],["Outlet Center","01",22.614096,51.246491,"Tokarska","5,22,36,39,45,52,150,155,159,801"],["Outlet Center","02",22.61409,51.24676,"Mełgiewska WSEI","5,22,36,39,45,52,150,155,159,801"],["Kasprowicza - szkoła","01",22.63212,51.26265,"Wólka - masarnia","22,52"],["Kasprowicza - szkoła","02",22.63275,51.26177,"Kasprowicza - Zadębie","22,52"],["Kasprowicza - Zadębie","01",22.63402,51.25697,"Kasprowicza - szkoła","22,52"],["Kasprowicza - Zadębie","02",22.63428,51.25588,"Dziubińskiej","22,52"],["Dziubińskiej","01",22.63541,51.25149,"Kasprowicza - Zadębie","22,52"],["Dziubińskiej","02",22.63515,51.25237,"Kasprowicza","22,52"],["Tatarska","01",22.585567,51.25175,"Kalinowszczyzna","2,22,25"],["Tatarska","02",22.5867,51.251683,"Plac Singera","2,22,25,922"],["Kalinowszczyzna","01",22.591459,51.252018,"Turystyczna Leclerc","2,22,25"],["Kalinowszczyzna","02",22.594157,51.253407,"Kleeberga","34,36,39,47,57,150,N2"],["Kalinowszczyzna","03",22.593821,51.25338,"Montażowa","34,36,39,47,57,150,N2"],["Kalinowszczyzna","04",22.592333,51.252177,"Tatarska","2,22,25,922"],["Montażowa","02",22.601964,51.248764,"Kalinowszczyzna","5,22,25,34,36,39,47,52,150,N2"],["Mełgiewska WSEI","01",22.611394,51.246941,"Outlet Center","5,22,36,39,45,47,52,150,155,159,801"],["Mełgiewska WSEI","02",22.609755,51.247467,"Montażowa/Kresowa","5,22,36,39,45,47,52,150,155,159"],["Tokarska","01",22.6208,51.245419,"Tyszowiecka","5,22,36,39,45,52,150,155,159,801"],["Tokarska","02",22.623469,51.24518,"Outlet Center","5,22,36,39,45,52,150,155,159,801"],["Tyszowiecka","01",22.627547,51.244297,"Grygowej - osiedle","5,22,36,39,45,52,150,155,159,801"],["Kasprowicza","01",22.637205,51.245826,"Mełgiewska - chłodnia","22,39,52"],["Kasprowicza","02",22.636451,51.245317,"Metalurgiczna - hurtownia","22,39,52"],["Mełgiewska - chłodnia","01",22.642624,51.245846,"Zadębie","39"],["Mełgiewska - chłodnia","02",22.641566,51.246025,"Kasprowicza","39"],["Mełgiewska - chłodnia","03",22.64127,51.24621,"Dworzec Lublin","39"],["Zadębie","01",22.652111,51.243812,"","39"],["Zadębie","02",22.652059,51.243831,"Mełgiewska - chłodnia","39"],["Firlejowska","01",22.585449,51.240475,"Przyjaźni","34,45,155,159,N2"],["Firlejowska","02",22.585278,51.240498,"Składowa","34,45,155,159,N2"],["Przyjaźni","01",22.588793,51.24197,"Hutnicza","34,45,155,159,N2"],["Przyjaźni","02",22.590649,51.242798,"Firlejowska","34,45,155,159,N2"],["Przyjaźni","03",22.591566,51.241997,"Pogodna/Witosa Carrefour","25,47"],["Hutnicza","01",22.593714,51.242592,"Dworzec Północny","25,34,45,47,155,159,N2"],["Dworzec Północny","01",22.597232,51.242719,"Kresowa","25,34,45,47,155,159,N2"],["Dworzec Północny","02",22.597081,51.242872,"Przyjaźni","25,34,45,47,155,159,N2"],["Kresowa","01",22.600561,51.245397,"Mełgiewska WSEI","25,34,45,47,155,159,N2"],["Kresowa","02",22.600938,51.245858,"Dworzec Północny","25,34,45,47,155,159,N2"],["Osmolice Pierwsze - Leśniczówka","01",22.49877,51.13329,"Osmolice Pierwsze - Stara Wieś","28"],["Osmolice Pierwsze - Leśniczówka","02",22.49888,51.13271,"Wykietówka","28"],["Osmolice Pierwsze - Stara Wieś","01",22.4992,51.12498,"Osmolice Pierwsze - Szkolna","28"],["Osmolice Pierwsze - Stara Wieś","02",22.49927,51.12444,"Osmolice Pierwsze - Leśniczówka","28"],["Składowa","02",22.581775,51.238915,"Park Bronowice","34,45,155,159,N2"],["Osmolice Pierwsze - Szkolna","01",22.49674,51.11928,"Osmolice Pierwsze - Strażacka","28"],["Osmolice Pierwsze - Szkolna","02",22.49679,51.11938,"Osmolice Pierwsze - Stara Wieś","28"],["Osmolice Pierwsze - Strażacka","01",22.49291,51.11278,"Osmolice Pierwsze - rondo","28"],["Osmolice Pierwsze - Strażacka","02",22.49292,51.11315,"Osmolice Pierwsze - Szkolna","28"],["Osmolice Pierwsze - rondo","01",22.49181,51.10517,"Osmolice Pierwsze - Małysówka","28"],["Osmolice Pierwsze - Małysówka","01",22.48632,51.09881,"Piotrowice - ośrodek zdrowia","28"],["Osmolice Pierwsze - Małysówka","02",22.48751,51.10001,"Osmolice Pierwsze - Strażacka","28"],["Piotrowice - ośrodek zdrowia","01",22.47801,51.08788,"Piotrowice","28"],["Piotrowice - ośrodek zdrowia","02",22.47914,51.08922,"Osmolice Pierwsze - Małysówka","28"],["Piotrowice","01",22.47743,51.08653,"","28"],["Piotrowice","02",22.47733,51.08638,"Piotrowice - ośrodek zdrowia","28"],["Biskupie - obwodnica","02",22.65567,51.24817,"Biskupie - skrzyżowanie","801"],["Biskupie - skrzyżowanie","02",22.66461,51.24693,"Metalurgiczna II","801"],["Makro","01",22.598721,51.237957,"Grabskiego","7,50"],["Makro","02",22.6,51.237822,"Pogodna","7,50"],["Grabskiego","01",22.604809,51.237402,"Walentynowicz","7,50"],["Grabskiego","02",22.603408,51.237488,"Makro","7,50"],["Walentynowicz","01",22.612873,51.236702,"Grenadierów","7,50"],["Walentynowicz","02",22.613447,51.236734,"Grabskiego","7,50"],["Grenadierów","01",22.62041,51.23608,"Dworzec Towarowy PKP","7,50,70"],["Grenadierów","02",22.618791,51.236246,"Walentynowicz","7,50"],["Dworzec Towarowy PKP","01",22.625083,51.235878,"Rataja","7,50,70"],["Dworzec Towarowy PKP","02",22.624004,51.235999,"","7,50"],["Rataja","01",22.627748,51.235699,"","7,50,70"],["Rataja","02",22.628407,51.235699,"","7,50"],["Plewińskiego MPK","02",22.626976,51.230195,"","36"],["Metalurgiczna II","02",22.641854,51.242227,"","5,45,801"],["Metalurgiczna - hurtownia","01",22.63694,51.24247,"","5,45,801"],["Metalurgiczna - hurtownia","02",22.635419,51.243518,"","5,22,36,39,45,52,150,155,159,801"],["Metalurgiczna","01",22.648995,51.240458,"","45"],["Metalurgiczna","02",22.649723,51.240264,"","45,47"],["Grygowej - osiedle","01",22.634175,51.240908,"","36,150,155,159"],["Grygowej - osiedle","02",22.634175,51.240628,"","36,150,155,159"],["Rondo Geodetów","01",22.626507,51.234282,"","7,36,50,150,155,159"],["Rondo Geodetów","02",22.627727,51.235134,"","36,150,155,159"],["Pancerniaków","01",22.621681,51.23035,"","7,14,25,55,73,153"],["Pancerniaków","02",22.623055,51.231229,"","7,36,50,150,155,159"],["Pancerniaków","03",22.623167,51.230642,"","36,70,150,155,159,950"],["Pancerniaków","04",22.621791,51.230082,"","7,14,25,55,73,153"],["Pancerniaków","05",22.621767,51.230039,"","153,950,Zielona"],["Pancerniaków","06",22.621378,51.231274,"","7,50,70"],["Plewińskiego","01",22.636149,51.230043,"","36,70"],["Plewińskiego","02",22.634721,51.230737,"","36"],["Rondo Przemysłowców","01",22.646808,51.225906,"","21,23,47"],["Rondo Przemysłowców","02",22.645099,51.226315,"","36,N2"],["Rondo Przemysłowców","03",22.64628,51.226478,"","70"],["Rondo Przemysłowców","04",22.645268,51.22566,"","14,21,23,36,47"],["Rondo Przemysłowców","06",22.645235,51.225646,"","14"],["Felin Spiessa","01",22.653133,51.225936,"","21,23,47"],["Felin Spiessa","02",22.653176,51.226117,"Rondo Przemysłowców","21,22,23,47,55"],["Felin Spiessa","03",22.653849,51.224934,"Vetterów II","70"],["Dworzec Towarowy PKP II","01",22.629828,51.235524,"Wilhelma Hessa","70"],["Wilhelma Hessa","01",22.638733,51.233559,"Braci Krausse","70"],["Braci Krausse","01",22.649102,51.22927,"Brzegowa","70"],["Brzegowa","01",22.654041,51.227662,"Felin Spiessa","70"],["Witosa Carrefour","01",22.601628,51.234069,"Rolna Osada","14,25,55,N2"],["Witosa Carrefour","02",22.601184,51.234923,"Pogodna","14,25,55,N2"],["Rolna Osada","01",22.605242,51.232912,"Ordonówny","14,25,55,N2"],["Rolna Osada","02",22.606561,51.232986,"Witosa Carrefour","14,25,55,N2"],["Witosa Felicity","01",22.613456,51.230043,"Grygowej","14,25,55,N2,Zielona"],["Witosa Felicity","02",22.612657,51.230728,"Rolna Osada","14,25,55,N2"],["Grygowej","01",22.620352,51.227281,"Doświadczalna","7,14,21,55,73,N2"],["Grygowej","02",22.618804,51.228804,"Witosa Felicity","14,25,55,N2"],["Grygowej","03",22.620296,51.228785,"Pancerniaków","7,14,25,55,70,73,153,950,Zielona"],["Grygowej","04",22.618321,51.227539,"Majdanek","21,153"],["Doświadczalna","01",22.632657,51.224146,"Felin Uniwersytet","14,23,36,N2"],["Doświadczalna","02",22.631374,51.223968,"Grygowej","7,14,21,55,70,73,N2"],["Doświadczalna","03",22.631536,51.2234,"Felin","7,21,23,36,47,70,73,N2"],["Doświadczalna","05",22.632642,51.223202,"Felin Europark","14,21,47,55,N2"],["Felin Uniwersytet","01",22.634733,51.224771,"Rondo Karszo-Siedlewskiego","14,23,36,N2"],["Felin Uniwersytet","02",22.633614,51.225644,"Doświadczalna","7,14,23,36,55,917"],["Felin Uniwersytet","03",22.63402,51.2256,"","14,23"],["Zajezdnia Grygowej","02",22.625395,51.229974,"Pancerniaków/Felin","2,3,4,5,6,7,8,12,13,14,15,16,17,20,21,22,23,24,25,26,28,29,31,32,33,34,35,36,37,38,39,40,42,43,44,45,47,50,52,54,55,57,70,72,73,74,79,85,150,151,153,154,155,156,157,158,159,160,161,162,301,302,303,917,922,950,N1,N2,N3,Zielona"],["Felin Europark","01",22.641147,51.220114,"Jana Pawła II","55"],["Felin Europark","02",22.640691,51.220408,"Doświadczalna","14,21,47,55,70"],["Moritza","01",22.6447,51.220232,"Vetterów","14,21,47"],["Vetterów","02",22.645977,51.221413,"Rondo Karszo-Siedlewskiego","14,21,47"],["Vetterów","04",22.645792,51.220862,"Felin Europark","14,21,47,70"],["Vetterów II","02",22.651695,51.21797,"Vetterów","70"],["Brzegowa - wiadukt","02",22.657253,51.234004,"Brzegowa","70"],["Rondo Karszo-Siedlewskiego","01",22.642738,51.22342,"Vetterów","14,21,47"],["Rondo Karszo-Siedlewskiego","02",22.64057,51.223926,"Felin Uniwersytet","14,23,36"],["Rondo Karszo-Siedlewskiego","03",22.643053,51.224283,"Rondo Przemysłowców","14,21,23,36,47,N2"],["Rondo Karszo-Siedlewskiego","05",22.64294,51.22423,"Rondo Przemysłowców","14"],["Ordonówny","01",22.608106,51.231846,"Witosa Felicity","14,25,55,N2"],["Pancerniaków Felicity","01",22.617453,51.232675,"Zajezdnia Grygowej/Grenadierów","25,50,70,73"],["Pancerniaków Felicity","02",22.617101,51.232651,"Pancerniaków","7,21,25,50,73"],["Pancerniaków Felicity","03",22.617111,51.232647,"Pancerniaków","7,52"],["Rondo Lubelskiego Lipca","01",22.572762,51.23777,"Park Bronowice","7,14,16,23,25,55,156,158,159,160,950"],["Rondo Lubelskiego Lipca","02",22.570173,51.23696,"Zamojska","5,6,13,22,24,52,154,N3"],["Rondo Lubelskiego Lipca","03",22.570612,51.237689,"Plac Bychawski","3,5,6,7,13,14,17,22,24,29,33,36,50,52,154,N3"],["Rondo Lubelskiego Lipca","04",22.570259,51.238251,"MPWiK","14,158"],["Rondo Lubelskiego Lipca","05",22.569855,51.238102,"Rondo Lubelskiego Lipca","14,158,950"],["Park Bronowice","01",22.577889,51.236981,"Firlejowska","34,45,155,159,N2"],["Park Bronowice","02",22.575925,51.236139,"Plac Bychawski","25,34,35,45,153,155,160,161"],["Park Bronowice","03",22.577853,51.23604,"Lotnicza","7,14,16,23,35,55,153,156,158,161,950,N2"],["Park Bronowice","04",22.575505,51.237007,"Zamojska","3,7,14,16,17,23,25,29,55,156,158,159,160"],["Lotnicza","01",22.58679,51.232863,"Dulęby","7,14,16,23,35,55,153,156,158,161,950,N2"],["Lotnicza","02",22.585886,51.233268,"Park Bronowice","7,14,16,23,35,55,153,156,158,161,N2"],["Dulęby","01",22.594727,51.22998,"Sulisławicka","14,21,23,35,47,153,156,157,158,161,950,N2"],["Dulęby","02",22.593519,51.230533,"Lotnicza","21,23,35,47,153,156,157,158,161"],["Majdanek - pomnik","01",22.602341,51.227222,"Majdanek","21,23,35,47,153,156,157,158,161,950"],["Majdanek - pomnik","02",22.602482,51.227314,"Sulisławicka","21,23,35,47,153,156,157,158,161"],["Majdanek","01",22.608734,51.224952,"Park Naukowo-Technologiczny","21,23,35,47,153,156,157,158,161,950"],["Majdanek","02",22.610066,51.224776,"Majdanek - pomnik","21,23,35,47,153,156,157,158,161"],["Felin","01",22.628471,51.220538,"Doświadczalna/Zajezdnia Grygowej","21,23,47,73,156,157,158,161,N2"],["Felin","02",22.629283,51.22086,"Instytut Agrofizyki","7,21,23,36,47,52,70,73,156,157,158,161,N2"],["Felin","03",22.628338,51.220614,"Skalskiego","7,36,70"],["Pogodna","01",22.594427,51.234904,"Witosa Carrefour/Makro","7,47,50,55"],["Pogodna","02",22.594674,51.235865,"Łabędzia","7,14,47,50,55,N2"],["Łabędzia","01",22.591859,51.23205,"Pogodna","7,47,50,55"],["Łabędzia","02",22.591975,51.232598,"Lotnicza","7,14,47,50,55,N2"],["Kosmonautów","01",22.590179,51.230668,"Olchowa","16,21,50,157"],["Kosmonautów","02",22.590238,51.230353,"Dulęby","16,21,50,157"],["Olchowa","01",22.585113,51.227755,"Żelazna","16,21,50,157"],["Żelazna","01",22.582069,51.226758,"Wyścigowa","21,157"],["Żelazna","02",22.581161,51.226003,"Kosmonautów","21,157"],["Pawia","01",22.573777,51.227442,"Bukowa","3"],["Pawia","02",22.575441,51.228122,"Dworzec Lublin - Kunickiego","3"],["Park Naukowo-Technologiczny","01",22.614452,51.222751,"Dobrzańskiego","21,23,35,47,156,157,158,161"],["Park Naukowo-Technologiczny","03",22.614404,51.22371,"Grygowej","21,153,950"],["Dobrzańskiego","01",22.619683,51.220901,"Instytut Agrofizyki","21,23,35,47,156,157,158,161"],["Dobrzańskiego","02",22.618389,51.22159,"Majdanek","21,23,35,47,156,157,158,161"],["Instytut Agrofizyki","01",22.626362,51.219169,"Felin","7,21,23,47,70,73,156,157,158,161"],["Instytut Agrofizyki","02",22.625504,51.219021,"Dobrzańskiego","21,23,35,47,156,157,158,161"],["Skalskiego","01",22.630479,51.21702,"Felin Kalinówka","7,35,70,73"],["Skalskiego","02",22.629143,51.217716,"Instytut Agrofizyki","7,35,70,73"],["Bukowa","01",22.58136,51.228258,"Wilcza","3"],["Bukowa","02",22.582016,51.227907,"Pawia","3"],["Wilcza","01",22.586266,51.224863,"Hubalczyków","3,16,50"],["Wilcza","02",22.586548,51.224803,"Bukowa","3,16,50"],["Hubalczyków","01",22.588964,51.219259,"Skrzynicka","3,73"],["Hubalczyków","02",22.588664,51.220875,"Wilcza","3,16,50"],["Hubalczyków","03",22.5867,51.220033,"Mickiewicza","16,50"],["Skrzynicka","01",22.59175,51.214589,"Grunwaldzka","3,73"],["Skrzynicka","02",22.591469,51.21515,"Hubalczyków","3"],["Grunwaldzka","01",22.595019,51.210942,"Szklarniana","3,73"],["Grunwaldzka","02",22.594275,51.211783,"Skrzynicka","3"],["Szklarniana","01",22.596519,51.205331,"Zorza","3,73"],["Szklarniana","02",22.597879,51.206834,"Grunwaldzka","3"],["Szklarniana","04",22.596453,51.206554,"Kuncewiczowej","73"],["Sulisławicka","01",22.596399,51.229369,"Majdanek - pomnik","21,23,35,47,153,156,157,158,161,950"],["Sulisławicka","02",22.597128,51.229208,"Dulęby","21,23,35,47,153,156,157,158,161"],["Sulisławicka","03",22.596517,51.229839,"Jesienna","14,N2"],["Jesienna","01",22.599175,51.232537,"Witosa Carrefour","14,N2"],["Felin Kalinówka","01",22.63781,51.21441,"Kalinówka - skrzyżowanie","7,35,70,73"],["Felin Kalinówka","02",22.63695,51.2148,"Skalskiego","7,21,35,70,73"],["MPWiK","01",22.558213,51.240109,"Targi Lublin","4,14,20,74,151,155,158,950"],["MPWiK","02",22.557704,51.240475,"Lipowa - cmentarz","4,14,20,74,151,155,158"],["Targi Lublin","01",22.56608,51.236102,"Plac Bychawski","4,20,74,151,155"],["Targi Lublin","02",22.567843,51.235371,"MPWiK","4,20,74,151,155"],["Targi Lublin","03",22.568042,51.234703,"Dworzec Lublin","5,13,22,24,34,45,52,153,154,161,N3"],["Targi Lublin","04",22.569211,51.235345,"Rondo Lubelskiego Lipca","5,6,13,22,24,52,154,N3"],["Dworzec Lublin","51",22.56674,51.23191,"Arena Lublin","4,13,30,33,34,45,79,153,154,161,N3"],["Dworzec Lublin","52",22.56685,51.23197,"Arena Lublin","4,5,6,13,21,22,24,34,35,39,44,45,52,54,57,73,74,79,153,154,161,N3"],["Dworzec Lublin","53",22.56692,51.23126,"Zajezdnia Grygowej","5,22,24,30,33,35,52,74"],["Dworzec Lublin","55",22.56702,51.2313,"Ogród Saski","74"],["Arena Lublin","01",22.560897,51.232009,"Włościańska","13"],["Arena Lublin","02",22.562903,51.232419,"Plac Bychawski/Targi Lublin","4,74,153,154,161"],["Arena Lublin","03",22.562292,51.231687,"Dworzec Lublin","30,33,153,154,161"],["Arena Lublin","04",22.561229,51.23258,"Szkoła muzyczna","30,33,45,153,154"],["Arena Lublin","05",22.562238,51.231713,"Dworzec Lublin","13,45,153,154"],["Cukrownicza","02",22.556584,51.230121,"Arena Lublin","13"],["Włościańska","01",22.54864,51.22747,"Rondo Żołnierzy - Górników","13"],["Włościańska","02",22.55099,51.22804,"Cukrownicza","13"],["Zorza","01",22.594239,51.202157,"Sachsów","3,73"],["Zorza","02",22.595061,51.203575,"Szklarniana","3,73"],["Zorza","03",22.595253,51.203047,"Zorza - fabryka","73"],["Sachsów","01",22.594404,51.198737,"Głusk - cmentarz","3,73"],["Sachsów","02",22.594523,51.199599,"Zorza","3,73"],["Miętowa","01",22.596584,51.190977,"Dominowska","3,73"],["Miętowa","02",22.597177,51.192125,"Głusk - cmentarz","3,73"],["Strojnowskiego","01",22.596728,51.184267,"Głusk","3,16"],["Strojnowskiego","02",22.596826,51.18503,"Dominowska","3,16"],["Głusk","01",22.598203,51.181536,"Dominów - ogródki działkowe","3,16"],["Głusk","02",22.598667,51.181536,"Strojnowskiego","3,16"],["Strojnowskiego II","01",22.586564,51.180388,"Abramowicka Dominów","16,17"],["Strojnowskiego II","02",22.58701,51.181358,"Wólczańska","16,17,917"],["Głusk - cmentarz","01",22.596576,51.1942,"Miętowa","3,73"],["Głusk - cmentarz","02",22.596218,51.194942,"Sachsów","3,73"],["Dominowska","01",22.596667,51.186909,"Strojnowskiego","3,16"],["Dominowska","02",22.596817,51.187124,"Miętowa","3,16"],["Zorza - fabryka","01",22.604986,51.203688,"Zorza - sklep","73"],["Zorza - fabryka","02",22.604467,51.203741,"Zorza","73"],["Zorza - sklep","01",22.612911,51.204225,"Abramowice Prywatne I","73"],["Zorza - sklep","02",22.612625,51.204269,"Zorza - fabryka","73"],["Abramowice Prywatne I","01",22.623139,51.204912,"Abramowice Prywatne","73"],["Abramowice Prywatne I","02",22.62331,51.204993,"Zorza - sklep","73"],["Zdrowa","01",22.59913,51.189059,"Wygodna I","16,73"],["Zdrowa","02",22.598549,51.189454,"Miętowa/Dominowska","16,73"],["Wygodna I","01",22.607096,51.185431,"Wygodna","16,73"],["Wygodna I","02",22.606453,51.185858,"Zdrowa","16,73"],["Wygodna","01",22.621009,51.179162,"","16"],["Wygodna","02",22.620648,51.179339,"Wygodna I","16,73"],["Dworzec Lublin - Kunickiego","01",22.571544,51.23145,"Dąbrowska","3,6,17,20,25,29,151,160,N3"],["Dworzec Lublin - Kunickiego","02",22.57228,51.229586,"Plac Bychawski","3,6,17,20,25,29,151,160,917,N3"],["Plac Bychawski","01",22.570918,51.233901,"Dworzec Lublin - Kunickiego","3,6,17,20,25,29,33,35,151,160"],["Plac Bychawski","02",22.571997,51.234644,"Targi Lublin","34,45,153,155,161"],["Plac Bychawski","03",22.571997,51.23455,"Park Bronowice","3,7,17,25,29,34,35,45,153,155,160,161,917"],["Dom Kolejarza","01",22.571415,51.228196,"Nowy Świat","6,21,N3"],["Dąbrowska","01",22.572839,51.226486,"Wyścigowa","17,20,21,25,29,151,160"],["Dąbrowska","02",22.573668,51.225658,"Dworzec Lublin - Kunickiego","17,20,21,25,29,151,160,917"],["Wyścigowa","01",22.575971,51.222404,"Mickiewicza","17,20,29,151,157,160"],["Wyścigowa","02",22.575209,51.22388,"Dąbrowska","17,20,21,25,29,151,160,917"],["Wyścigowa","03",22.574576,51.223208,"Dunikowskiego - osiedle","25"],["Wyścigowa","04",22.576378,51.223458,"Żelazna","21,157,917"],["Mickiewicza","01",22.580219,51.216927,"Reja/Świętochowskiego","16,17,20,29,50,151,157,160"],["Mickiewicza","02",22.581029,51.216326,"Hubalczyków","16,29,50,73"],["Mickiewicza","04",22.579853,51.217829,"Kraszewskiego","17,20,29,151,157,160,917"],["Reja","01",22.583807,51.212405,"Sierpińskiego","16,17,38,151,N3"],["Reja","02",22.584368,51.211857,"Mickiewicza","16,17,38,73,151,917,N3"],["Sierpińskiego","02",22.586032,51.208929,"Reja","16,17,38,73,151,917,N3"],["Sierpińskiego","03",22.586634,51.207145,"Szpital Neuropsychiatryczny","16,17,38,151,N3"],["Kuncewiczowej","02",22.590959,51.20734,"Sierpińskiego","73"],["Kraszewskiego","02",22.576834,51.221643,"Wyścigowa","17,20,29,151,157,160,917"],["Szpital Neuropsychiatryczny","01",22.586013,51.203751,"Makowa","16,17,38,151,N3"],["Szpital Neuropsychiatryczny","02",22.587032,51.205707,"Sierpińskiego","16,17,38,151,917,N3"],["Makowa","01",22.585805,51.200401,"Abramowice/Powojowa","16,17,38,151,N3"],["Makowa","02",22.586128,51.201089,"Szpital Neuropsychiatryczny","16,17,38,151,917,N3"],["Powojowa","01",22.585696,51.194438,"Abramowicka - posesja 102","16,17"],["Powojowa","02",22.585923,51.195691,"Abramowice","16,17,917"],["Abramowicka - posesja 102","01",22.585512,51.189519,"Wólczańska","16,17"],["Abramowicka - posesja 102","02",22.585653,51.188938,"Powojowa","16,17,917"],["Wólczańska","01",22.586418,51.184188,"Strojnowskiego II","16,17"],["Wólczańska","02",22.586527,51.184476,"Abramowicka - posesja 102","16,17,917"],["Abramowicka Dominów","01",22.585578,51.175083,"Ćmiłów","16,17"],["Abramowicka Dominów","02",22.585858,51.175364,"Strojnowskiego II","3,16,17,917"],["Abramowice","01",22.586258,51.196806,"Zajezdnia Grygowej","38,151,N3"],["Abramowice","02",22.58601,51.19728,"Makowa","16,17,38,151,917,N3"],["Świętochowskiego","01",22.574672,51.211689,"ZSTK","20,25,38,50,157,160,162"],["Świętochowskiego","02",22.573681,51.210982,"Mickiewicza","20,25,38,50,157,160,162"],["ZSTK","01",22.56835,51.207856,"Budowlana","20,25,38,50,157,160,162"],["ZSTK","02",22.56808,51.207602,"Świętochowskiego","20,25,38,50,157,160,162"],["Budowlana","01",22.564146,51.205378,"Elektromontaż","25,38,50,157,160,162"],["Budowlana","02",22.563661,51.204911,"ZSTK","25,38,50,157,160,162"],["Budowlana","03",22.564028,51.206733,"Ciepłownicza","20"],["Budowlana","04",22.564244,51.206439,"ZSTK","20"],["Elektromontaż","01",22.559323,51.202464,"Granata","4,38"],["Elektromontaż","02",22.560716,51.203153,"Budowlana","25,38,50,157,160,162"],["Elektromontaż","03",22.559539,51.203367,"Domeyki","4,25,50,157,160,162"],["Osmolicka","01",22.546412,51.192892,"Ośrodek Wrotków","28"],["Osmolicka","02",22.548753,51.195985,"Granata","4,38"],["Osmolicka","03",22.545667,51.195164,"Żeglarska II","4,28,38"],["Granata","01",22.55218,51.19818,"Osmolicka","4,38"],["Granata","02",22.55348,51.1989,"Elektromontaż","4,38"],["Młodzieżowa","01",22.574209,51.212852,"Herberta - szpital","25,29,162,N3"],["Młodzieżowa","02",22.572601,51.213781,"Mickiewicza/Świętochowskiego","25,29,162,N3"],["Herberta - szpital","01",22.570616,51.214896,"Herberta","29,162,N3"],["Herberta","01",22.566272,51.215116,"Herberta","29,162,N3"],["Herberta","02",22.566013,51.215049,"Młodzieżowa","29,162,N3"],["Herberta","03",22.56433,51.21493,"Mickiewicza/Głuszczyzna","20,29"],["Herberta","04",22.564934,51.214829,"Ciepłownicza","20,29"],["Smoluchowskiego koszary","01",22.559442,51.218718,"Elektrociepłownia","29,162"],["Smoluchowskiego koszary","02",22.560381,51.218631,"Herberta","29,162,N3"],["Elektrociepłownia","01",22.555892,51.217228,"Inżynierska","29,162"],["Elektrociepłownia","02",22.556733,51.217508,"Smoluchowskiego koszary","29,162"],["Inżynierska","02",22.552189,51.218906,"Elektrociepłownia","29,162"],["Inżynierska","03",22.55218,51.219241,"Plac Bychawski","29,162"],["Ciepłownicza","01",22.560661,51.2101,"Herberta","20"],["Ciepłownicza","02",22.559064,51.211536,"Budowlana","20"],["Ośrodek Wrotków","01",22.545018,51.188483,"Wykietówka/Dąbrowa","28"],["Ośrodek Wrotków","02",22.545415,51.189336,"Osmolicka","28"],["Samsonowicza","01",22.548764,51.2101,"Medalionów","4,25,50,157,160,162"],["Samsonowicza","02",22.548483,51.210381,"Domeyki","4,25,50,157,160,162"],["Domeyki","01",22.552266,51.205939,"Samsonowicza","4,25,50,157,160,162"],["Domeyki","02",22.550193,51.206246,"Energetyków","4,25,50,157,160,162"],["Energetyków","02",22.555622,51.205124,"Elektromontaż","4,25,50,157,160,162"],["Dunikowskiego - szpital","01",22.571377,51.216191,"Młodzieżowa","25"],["Dunikowskiego - szpital","02",22.571407,51.215556,"Dunikowskiego - osiedle","25"],["Dunikowskiego - osiedle","01",22.57154,51.22145,"Dunikowskiego - szpital","25"],["Dunikowskiego - osiedle","02",22.571617,51.219711,"Wyścigowa","25"],["Smoluchowskiego","01",22.557217,51.22224,"Lubella","6,21"],["Leśna","02",22.568652,51.226753,"Dworzec Lublin - Kunickiego","6,21,N3"],["Nowy Świat","01",22.564417,51.225905,"Skwer Borowiczan","6,21,N3"],["Nowy Świat","02",22.564532,51.225831,"Leśna","6,21,N3"],["Skwer Borowiczan","01",22.557632,51.224033,"Smoluchowskiego","6,21,N3"],["Skwer Borowiczan","02",22.558691,51.224364,"Nowy Świat","6,21,N3"],["Lubella","01",22.551964,51.220875,"Medalionów","6,21"],["Lubella","02",22.554187,51.221182,"Skwer Borowiczan","6,21"],["Medalionów","01",22.545925,51.218123,"Romera - kościół","4,6,15,21,34,37,38,40,50,157,160,162,N1"],["Medalionów","02",22.546337,51.217809,"Rondo Żołnierzy - Górników","4,6,15,21,34,37,38,40,50,157,160,162,N1"],["Romera - kościół","01",22.545429,51.214816,"Os. Nałkowskich","6,15,21,25,34,37,38,40,N1"],["Romera - kościół","02",22.545322,51.214542,"Medalionów","6,15,21,25,34,37,38,40,N1"],["Os. Nałkowskich","01",22.54175,51.2101,"Romera","6,15,21,25,34,37,38,40,N1"],["Os. Nałkowskich","02",22.542172,51.210883,"Romera - kościół","6,15,21,25,34,37,38,40,N1"],["Romera","01",22.542359,51.205759,"Wapowskiego","6,15,21,25,34,37,38,40,N1"],["Romera","02",22.54215,51.206458,"Os. Nałkowskich","6,15,21,25,34,37,38,40,N1"],["Biskupa Fulmana","01",22.541895,51.199873,"Zalewskiego","6,15,21,25,34,37,38,40,N1"],["Biskupa Fulmana","02",22.542559,51.200911,"Wapowskiego","6,15,21,25,34,37,38,40,N1"],["Zalewskiego","01",22.538309,51.195278,"Most im. Kaczorowskiego","6,15,21,25,34,37,38,40,N1"],["Zalewskiego","02",22.539727,51.19665,"Biskupa Fulmana","6,15,21,25,34,37,38,40,N1"],["Most im. Kaczorowskiego","01",22.537786,51.19517,"Żeglarska","4,6,15,21,25,28,34,37,40,N1"],["Wapowskiego","01",22.54329,51.20367,"Biskupa Fulmana","6,15,21,25,34,37,38,40,N1"],["Wapowskiego","02",22.54353,51.204,"Romera","6,15,21,25,34,37,38,40,N1"],["Żeglarska II","01",22.54033,51.19522,"Most im. Kaczorowskiego","4,28,38"],["Żeglarska II","02",22.54175,51.19511,"Osmolicka","4,28,38"],["Żeglarska","01",22.531178,51.194931,"Krężnicka - kemping","4,6,8,15,21,25,28,34,37,40,N1"],["Żeglarska","02",22.531661,51.194763,"Zalewskiego","4,6,15,21,22,25,28,34,37,40,N1"],["Żeglarska","04",22.531275,51.194689,"Lipska","8"],["Kawia","01",22.561931,51.229987,"Spółdzielcza","4,34,161"],["Kawia","02",22.56009,51.22911,"Dworzec Lublin","4,34,161"],["Spółdzielcza","01",22.55328,51.226488,"Betonowa","4,34,161"],["Spółdzielcza","02",22.554467,51.226807,"Kawia","4,34,161"],["Betonowa","01",22.548138,51.224421,"Rondo Żołnierzy - Górników","4,34,161"],["Betonowa","02",22.548008,51.224228,"Spółdzielcza","4,34,161"],["Rondo Żołnierzy - Górników","01",22.5408,51.22352,"Os. Górki","13,15,37,38,40,50,157,160,161,162,N1"],["Rondo Żołnierzy - Górników","02",22.54242,51.22214,"Medalionów","4,15,34,37,38,40,50,157,160,162,N1"],["Rondo Żołnierzy - Górników","04",22.543248,51.222925,"Włościańska/Betonowa","13,161"],["Wąwozowa","01",22.538458,51.222439,"Koło","8"],["Wąwozowa","02",22.538771,51.222253,"Os. Skarpa","8"],["Koło","01",22.5367,51.21835,"Janowska - stacja pomp","8"],["Koło","02",22.537023,51.218583,"Wąwozowa","8"],["Janowska - stacja pomp","01",22.535199,51.216339,"Parczewska","8"],["Janowska - stacja pomp","02",22.535319,51.21636,"Koło","8"],["Parczewska","01",22.530382,51.210387,"Rąblowska","8"],["Parczewska","02",22.530954,51.210661,"Janowska - stacja pomp","8"],["Rąblowska","01",22.528741,51.205604,"Lipska","8"],["Rąblowska","02",22.529011,51.206172,"Parczewska","8"],["Lipska","01",22.527608,51.200561,"Żeglarska","8"],["Lipska","02",22.527705,51.199332,"Rąblowska","8"],["Krężnicka - kemping","01",22.527253,51.194288,"Marina","8,25"],["Krężnicka - kemping","02",22.527047,51.192872,"Żeglarska","8,25"],["Marina","01",22.525698,51.19034,"Letniskowa","8,25"],["Marina","02",22.525946,51.190448,"Krężnicka - kemping","8,25"],["Letniskowa","01",22.520594,51.182658,"Hotel pod Kasztanami","8,25"],["Letniskowa","02",22.521436,51.183614,"Marina","8,25"],["Hotel pod Kasztanami","01",22.516272,51.177608,"Krężnicka - przychodnia","8,25"],["Hotel pod Kasztanami","02",22.518597,51.179485,"Letniskowa","8,25"],["Krężnicka - przychodnia","01",22.509723,51.173975,"Krężnicka - szkoła","8,25"],["Krężnicka - przychodnia","02",22.510661,51.174242,"Hotel pod Kasztanami","8,25"],["Krężnicka - szkoła","01",22.504639,51.171409,"Cienista","8,25,78"],["Krężnicka - szkoła","02",22.505547,51.171744,"Krężnicka - przychodnia","8,25,78"],["Cienista","01",22.499389,51.16809,"Roślinna","25"],["Cienista","02",22.499983,51.168853,"Krężnicka - szkoła","8,25,78"],["Cienista","03",22.498149,51.168045,"Krężnicka - przejazd","8,78"],["Roślinna","01",22.506312,51.163821,"Poranna","25"],["Roślinna","02",22.505611,51.164362,"Cienista","25"],["Poranna","01",22.510529,51.154603,"Wykietówka","25"],["Poranna","02",22.510865,51.155115,"Roślinna","25"],["Wykietówka","01",22.50846,51.146185,"Prawiedniki","25,28"],["Wykietówka","02",22.508697,51.146239,"Poranna","25,28"],["Krężnicka - przejazd","01",22.494275,51.165992,"Ptasia","8,78"],["Krężnicka - przejazd","02",22.495074,51.166299,"Cienista","8,78"],["Ptasia","01",22.485642,51.159225,"Zemborzyce Górne","8"],["Ptasia","02",22.485858,51.159258,"Krężnicka - przejazd","8"],["Zemborzyce Górne","01",22.481706,51.15606,"Marzanny","8"],["Zemborzyce Górne","02",22.481892,51.15588,"Ptasia","8"],["Zemborzyce Górne","04",22.481459,51.15592,"Ptasia","8"],["Marzanny","01",22.47616,51.15272,"Krężnica Jara PKP","8"],["Marzanny","02",22.478935,51.153387,"Zemborzyce Górne","8"],["Zemborzyce - kościół","02",22.508179,51.173815,"Krężnicka - szkoła","78"],["Zemborzyce - kościół","03",22.508254,51.173876,"Pszczela - cmentarz","78"],["Prawiedniki","01",22.504127,51.141041,"Osmolice Pierwsze - Leśniczówka","25,28"],["Prawiedniki","02",22.504046,51.140902,"Wykietówka","25"],["Muzyczna","01",22.552902,51.239736,"Politechnika","8,14,15,32,39,40,44,302,N1"],["Muzyczna","02",22.553367,51.240067,"Lipowa - cmentarz","8,14,15,32,39,40,44,159,302,950,N1"],["Muzyczna","03",22.5514,51.239433,"Wiercieńskiego","30,33,153,154,159"],["Politechnika","01",22.546843,51.236139,"Pozytywistów","8,14,15,32,39,40,44,45,302,N1"],["Politechnika","02",22.54843,51.236868,"Muzyczna","8,14,15,32,39,40,44,45,302,N1"],["Pozytywistów","01",22.537822,51.231817,"Os. Skarpa","8,15,39,40,45,161,162,302"],["Pozytywistów","02",22.538728,51.232371,"Politechnika","8,15,39,40,45,161,162,302"],["Os. Skarpa","01",22.537313,51.225905,"Rondo Żołnierzy - Górników","8,15,39,40,45,161,162,302"],["Os. Skarpa","02",22.537531,51.225665,"Pozytywistów","8,15,39,40,45,161,162,302"],["Szkoła muzyczna","01",22.55509,51.23727,"Arena Lublin","30,33,45,153,154"],["Szkoła muzyczna","02",22.55492,51.237837,"Muzyczna","30,33,45,153,154"],["Wiercieńskiego","01",22.546519,51.240861,"Park Akademicki","30,33,153,154,159"],["Wiercieńskiego","02",22.547969,51.240314,"Szkoła muzyczna/Muzyczna","30,33,153,154,159,950"],["Pana Tadeusza","01",22.53148,51.24468,"Os. Słowackiego","12,33,150,153,159,N2"],["Pana Tadeusza","02",22.531551,51.244297,"Park Akademicki","12,33,150,153,159,950,N2"],["Kampus Zachodni UMCS","01",22.52424,51.24648,"Nałęczowska","12,33"],["Sowińskiego","01",22.539171,51.249594,"Galeria Labirynt","303"],["Sowińskiego","03",22.53894,51.24888,"UMCS","303"],["UMCS","01",22.539178,51.246336,"Park Akademicki","12,26,31,150,303,N2"],["UMCS","02",22.539607,51.24494,"KUL","12,26,31,150,303,N2"],["Park Akademicki","01",22.535555,51.243321,"Piastowska","26,30,31,154,303"],["Park Akademicki","03",22.535015,51.244021,"Pana Tadeusza","12,33,150,153,159,N2"],["Park Akademicki","04",22.5401,51.242634,"Wiercieńskiego","30,33,153,154,159,950"],["Piastowska","01",22.530921,51.240628,"ZUS","26,30,31,154,303"],["Piastowska","02",22.531547,51.240616,"UMCS","26,30,31,154,303,950"],["Rzeckiego","01",22.529108,51.234739,"Sympatyczna","26,31,37,42,44,157,303,N1"],["Rzeckiego","02",22.529305,51.235332,"ZUS","26,31,37,42,44,157,303,N1"],["Sympatyczna","01",22.527446,51.230938,"Fantastyczna","26,31,37,42,44,157,303,N1"],["Sympatyczna","02",22.527844,51.230839,"Rzeckiego","26,31,37,42,44,157,303,N1"],["Fantastyczna","01",22.524803,51.228169,"Os. Widok/Szmaragdowa","26,31,37,42,44,157,303,N1"],["Fantastyczna","02",22.525364,51.227889,"Sympatyczna","13,26,31,37,42,44,157,303,N1"],["Os. Widok","01",22.522969,51.223404,"Szmaragdowa","13,26,37,39,44,45,302,N1"],["Os. Widok","02",22.523199,51.223222,"Os. Górki","13,26,37,39,44,45,74,160,302,N1"],["Brzeskiej","01",22.535727,51.236101,"ZUS","14,32,44,161,162,N1"],["Brzeskiej","02",22.536685,51.235565,"Brzeskiej II","14,32,44,161,162,N1"],["ZUS","01",22.529011,51.236981,"Rzeckiego","26,31,37,42,44,157,303,N1"],["ZUS","02",22.530697,51.238805,"Piastowska","26,30,31,154,303,950"],["ZUS","04",22.530975,51.237295,"Brzeskiej","14,32,44,161,162,N1"],["ZUS","06",22.52845,51.238383,"Jana Sawy","14,30,32,37,42,78,154,155,157,158,161,162"],["Zana ZUS","01",22.526653,51.238621,"ZUS","78,155,158,950"],["Zana ZUS","03",22.526278,51.238759,"Zajezdnia Hutnicza","78,155,158"],["Jana Sawy","01",22.525769,51.238865,"ZUS","14,30,32,37,42,78,154,155,157,158,161,162"],["Jana Sawy","02",22.524522,51.239606,"Zana Leclerc","14,30,32,37,42,78,154,155,157,158,161,162"],["Zana Leclerc","01",22.517852,51.240742,"Skrzetuskiego","14,50,54,57,150,153,154,159,161,162,N2"],["Zana Leclerc","02",22.51998,51.241162,"Zana Leclerc","157"],["Zana Leclerc","03",22.520833,51.240675,"Jana Sawy","14,30,32,37,42,78,154,155,157,158,161,162"],["Zana Leclerc","04",22.517519,51.241992,"Wojciechowska","30,32,37,42,50,57,78,155,158"],["Zana Leclerc","06",22.520329,51.24111,"","157"],["Krasińskiego","01",22.516555,51.242427,"Zana Leclerc","30,32,37,42,50,54,57,78,155,158"],["Irydiona","01",22.508795,51.241478,"Poczekajka","26,38,54,150,161,301,N2"],["Brzeskiej II","01",22.540255,51.234922,"Brzeskiej","14,32,44,161,162,N1"],["Brzeskiej II","02",22.54088,51.234724,"Politechnika","14,32,44,161,162,N1"],["Os. Słowackiego","01",22.520244,51.243029,"Zana Leclerc","150,153,159,N2"],["Os. Słowackiego","02",22.52159,51.24338,"Pana Tadeusza","150,153,159,950,N2"],["Skrzetuskiego","01",22.51308,51.23953,"Dziewanny","14,50,54,57,150,153,154,159,161,162,N2"],["Skrzetuskiego","02",22.51522,51.23969,"Os. Słowackiego/Zana Leclerc","14,50,57,150,153,154,159,161,162,950,N2"],["Dziewanny","01",22.510995,51.235191,"Jutrzenki","14,26,38,50,57,153,154,159"],["Dziewanny","02",22.511697,51.234462,"Skrzetuskiego","14,26,38,50,57,153,154,159,162,301,950"],["Jutrzenki","01",22.512927,51.230137,"Szmaragdowa/Bociania","14,26,38,45,50,159,162,301,N2"],["Jutrzenki","02",22.513467,51.230133,"Dziewanny","14,26,38,45,50,159,162,301,950,N2"],["Bociania","01",22.511994,51.227796,"Perłowa","13,14,31,42,159,160,162,301,303,N2"],["Bociania","02",22.511297,51.227296,"Szmaragdowa","13,14,31,42,159,160,162,301,303,950,N2"],["Perłowa","01",22.503928,51.225083,"Granitowa","13,14,31,42,159,160,162,301,303,N2"],["Perłowa","02",22.505384,51.225303,"Bociania","13,14,31,42,159,160,162,301,303,950,N2"],["Kryształowa","01",22.496811,51.225224,"Roztocze","14,57,150,161,303,N2"],["Kryształowa","02",22.497965,51.224769,"Granitowa","14,57,150,161,303,N2"],["Roztocze","01",22.491233,51.226051,"Gęsia II","12,14,26,45,85,150,161,303,N2"],["Roztocze","02",22.492624,51.225564,"Kryształowa","14,57,150,161,303,N2"],["Roztocze","04",22.492005,51.226193,"Os. Świt","12,26,45,57,85"],["Gęsia","01",22.479205,51.226905,"Węglinek","12,14,26,45,85,150,161,303"],["Gęsia","02",22.481383,51.22667,"Roztocze","12,14,26,45,85,150,161,303,N2"],["Gęsia","06",22.481064,51.226663,"","N2"],["Węglinek","01",22.474,51.227266,"Węglin Wróbla","12,14,26,45,78,85,303"],["Węglinek","02",22.476281,51.228136,"Węglin","78,85,150,161"],["Węglinek","04",22.476151,51.227085,"Gęsia","12,14,26,45,85,150,161,303"],["Os. Górki","01",22.531661,51.225408,"Os. Widok","13,37,38,39,45,50,157,160,302,N1"],["Os. Górki","02",22.530201,51.22538,"Rondo Żołnierzy - Górników","13,37,38,39,45,50,157,160,302,N1"],["Szmaragdowa","01",22.519474,51.227612,"Bociania","13,26,31,38,42,45,50,160,303"],["Szmaragdowa","02",22.519385,51.227361,"Os. Widok","13,26,31,38,42,45,50,160,303"],["Gęsia II","01",22.48494,51.2269,"Gęsia","12,14,26,45,85,150,161,303,N2"],["Wiklinowa","01",22.507035,51.232442,"Poznańska","45,57,153,154,N2"],["Wiklinowa","02",22.505939,51.232442,"Dziewanny","45,57,153,154,N2"],["Poznańska","01",22.499368,51.233488,"Mazowiecka","45,57,153,154,N2"],["Poznańska","02",22.498001,51.233365,"Wiklinowa","45,57,153,154,N2"],["Nałęczowska","01",22.518937,51.24822,"Wojciechowska","3,12,22,30,33,37,42,54,57,79,151,155,158,301"],["Nałęczowska","02",22.521146,51.248859,"Rondo Krwiodawców","3,30,37,42,57,79,151,155,158,301,950,Zielona"],["Nałęczowska","04",22.520202,51.24793,"Pana Tadeusza","12,33"],["Wojciechowska","01",22.515255,51.245789,"Krasińskiego","30,32,37,42,50,54,57,78,155,158"],["Wojciechowska","02",22.516098,51.246586,"Nałęczowska","3,12,30,33,37,42,57,151,155,158,301,950,Zielona"],["Wojciechowska","03",22.514229,51.246054,"Poczekajka","12,78,151,301"],["Wojciechowska","05",22.514697,51.246594,"Wojciechowska - zespół szkół/Morwowa - Helenów","3,32,33,50,79"],["Poczekajka","01",22.50603,51.242357,"Szpital Wojewódzki","12,26,38,78,150,151,161,N2"],["Poczekajka","02",22.508499,51.243161,"Wojciechowska","12,50,78,151,301,950"],["Poczekajka","03",22.506717,51.24326,"Bohaterów M. Cassino","54"],["Poczekajka","04",22.507711,51.241991,"Skrzetuskiego/Dziewanny","26,38,150,161,301,N2"],["Szpital Wojewódzki","01",22.499367,51.239364,"Zwycięska","12,26,38,78,150,151,161,N2"],["Szpital Wojewódzki","02",22.501276,51.239922,"Poczekajka","12,26,38,78,150,151,161,950,N2"],["Zwycięska","01",22.495374,51.23753,"Rzemieślnicza","26,38,78,150,151,161,N2"],["Zwycięska","02",22.4972,51.238103,"Szpital Wojewódzki","12,26,38,78,150,151,161,950,N2"],["Rzemieślnicza","01",22.488562,51.234524,"Węglin","38,78,85,150,151,153,154,161"],["Rzemieślnicza","02",22.49047,51.235086,"Zwycięska","26,38,78,150,151,161,950,N2"],["Rzemieślnicza","03",22.489903,51.234188,"Mazowiecka/Poznańska","12,26,85,153,154,N2"],["Węglin","01",22.481062,51.230861,"Węglin","38,78,85,150,151,153,154,161"],["Węglin","02",22.482634,51.231346,"Rzemieślnicza","26,38,78,85,150,151,153,154,161,950"],["Węglin","03",22.480315,51.230003,"Zajezdnia Grygowej","38,85,151,153,154"],["Węglin","04",22.482458,51.231265,"Zajezdnia Grygowej","85"],["Węglin Wróbla","01",22.46939,51.22488,"Konopnica - kościół","12,43,45,78,85"],["Węglin Wróbla","02",22.47119,51.22577,"Węglinek","12,14,26,43,45,74,78,85,303,912"],["Węglin Wróbla","03",22.47033,51.22498,"Zajezdnia Grygowej","14,26,43,45,303"],["Os. Świt","01",22.492286,51.229053,"Roztocze","12,26,45,57,85"],["Os. Świt","02",22.492509,51.229921,"Mazowiecka","12,26,45,57,85"],["Mazowiecka","01",22.490997,51.232875,"Os. Świt","12,26,45,57,85"],["Mazowiecka","02",22.491386,51.232652,"Poznańska","12,26,45,57,85"],["Wertera","01",22.488683,51.23623,"Rzemieślnicza","12"],["Wertera","02",22.488759,51.235787,"Heloizy","12"],["Heloizy","01",22.489127,51.240102,"Wertera","12"],["Heloizy","02",22.489277,51.240058,"Ofelii","12"],["Ofelii","01",22.493597,51.240232,"Heloizy","12"],["Ofelii","02",22.494615,51.238794,"Zwycięska","12"],["Granitowa","01",22.501892,51.22398,"Os. Poręba","13,31,42,57,150,159,160,161,162,301"],["Os. Poręba","01",22.501856,51.222075,"Zajezdnia Grygowej","13,31,42,57,150,159,160,161,162,301"],["Os. Poręba","02",22.502184,51.221364,"Perłowa","13,31,42,57,150,153,159,160,161,162,301,303,950"],["KUL","01",22.542579,51.250003,"Głowackiego","2,8,12,13,44,74"],["KUL","02",22.542857,51.24864,"Krakowskie Przedmieście/Ogród Saski","2,3,4,7,8,13,15,18,20,26,31,44,55,57,74,150,151,155,158,950,N2,N3"],["KUL","03",22.541224,51.249102,"Liceum im. Staszica","3,4,7,12,15,18,20,26,31,55,57,150,151,155,158,N2,N3"],["Liceum im. Staszica","01",22.535313,51.250047,"Spadochroniarzy","3,4,7,18,20,57,151,155,158,N3"],["Liceum im. Staszica","02",22.53728,51.249543,"KUL","3,4,7,18,20,57,151,155,158,950,N3"],["Spadochroniarzy","01",22.5311,51.250707,"Rondo Krwiodawców","3,4,7,18,20,57,151,155,158,N3"],["Spadochroniarzy","02",22.532736,51.250245,"Liceum im. Staszica","3,4,7,18,20,57,151,155,158,950,N3"],["Rondo Krwiodawców","01",22.526385,51.252026,"Popiełuszki","4,7,37,42,301,Zielona"],["Rondo Krwiodawców","02",22.527025,51.251107,"Spadochroniarzy","3,4,7,18,20,57,151,155,158,950,N3"],["Rondo Krwiodawców","03",22.523948,51.250425,"Nałęczowska","3,30,37,42,57,151,155,158,301"],["Rondo Krwiodawców","05",22.523221,51.252711,"Gen. Zajączka","18,20,30,N3"],["Wojciechowska - zespół szkół","01",22.50956,51.247126,"Bohaterów M. Cassino","5,24,32,50,79"],["Wojciechowska - zespół szkół","02",22.507989,51.24701,"Wojciechowska","5,14,32,33,36,Zielona"],["Bohaterów M. Cassino","01",22.5059,51.24722,"Polfa","32,79"],["Bohaterów M. Cassino","02",22.50665,51.246486,"Poczekajka","50"],["Bohaterów M. Cassino","03",22.507135,51.247559,"Mazowieckiego","50,54"],["Bohaterów M. Cassino","04",22.506694,51.246681,"","50"],["Polfa","01",22.50121,51.24718,"Lipniak","32,79"],["Polfa","02",22.50279,51.24699,"Wojciechowska - zespół szkół","32,Zielona"],["Lipniak","01",22.490964,51.247245,"","32"],["Lipniak","02",22.490417,51.247151,"Polfa","32,Zielona"],["Morwowa - Helenów","01",22.514024,51.248193,"Cisowa","3,33"],["Morwowa - Helenów","02",22.513738,51.248838,"Wojciechowska","3,33,54"],["Sobótki","01",22.495043,51.254663,"Gnieźnieńska","3,33,54"],["Sławin","01",22.492182,51.256376,"Hospicjum Małego Księcia","54"],["Sławin","02",22.49204,51.256306,"Gnieźnieńska","54"],["Hospicjum Małego Księcia","01",22.490632,51.257103,"Ślężan","54"],["Hospicjum Małego Księcia","02",22.48963,51.256762,"Sławin","54"],["Ślężan","01",22.487534,51.257535,"Wądolna","54"],["Ślężan","02",22.48786,51.256826,"Hospicjum Małego Księcia","54"],["Wądolna","01",22.483664,51.262039,"Nałęczowska","54"],["Wądolna","02",22.483422,51.26214,"Ślężan","50,52,54,79,302"],["Cisowa","01",22.510115,51.250793,"Mazowieckiego","3,33"],["Cisowa","02",22.51102,51.25043,"Morwowa - Helenów","3,33,54,79"],["Mazowieckiego","01",22.50189,51.25266,"Sobótki","3,33,54"],["Mazowieckiego","02",22.50364,51.25203,"Cisowa","3,33,54,79"],["Gnieźnieńska","01",22.490928,51.255526,"Szerokie","3,33"],["Gnieźnieńska","02",22.49313,51.255153,"Mazowieckiego","3,33,54,79"],["Szerokie","01",22.482488,51.255099,"Wola Sławińska","3,33"],["Szerokie","02",22.484518,51.255253,"Gnieźnieńska","3,33,79"],["Wola Sławińska","01",22.476978,51.254778,"Kolonia Dąbrowica","3,33"],["Wola Sławińska","02",22.478653,51.254707,"Szerokie","3,33,79"],["Kolonia Dąbrowica","01",22.466266,51.256218,"Urodzajna","3"],["Kolonia Dąbrowica","02",22.466837,51.255397,"Wola Sławińska","3,33,79"],["Kolonia Dąbrowica","03",22.465265,51.255517,"Dąbrowica - ośrodek zdrowia","33"],["Gajowa","01",22.505401,51.26747,"Jemiołowa","18,30,N3"],["Gajowa","02",22.505014,51.266372,"Skansen","18,30,N3"],["Jemiołowa","01",22.505361,51.271543,"Zbożowa","18,30,N3"],["Jemiołowa","02",22.50505,51.27225,"Gajowa","18,30,N3"],["Zbożowa","01",22.506623,51.275801,"Lisa","2,7,18,37,47,N3,Zielona"],["Zbożowa","02",22.504569,51.275168,"Zbożowa","2,7,18,30,32,37,47,N3,Zielona"],["Zbożowa","03",22.506808,51.276007,"Dzbenin","2,7,30,37,47"],["Czeremchowa","02",22.52178,51.25343,"Rondo Krwiodawców","18,20,30,N3"],["Gen. Zajączka","01",22.519023,51.255117,"Botaniczna","18,20,30,N3"],["Gen. Zajączka","02",22.518389,51.25532,"Czeremchowa","18,20,30,N3"],["Botaniczna","01",22.515995,51.256982,"Warszawska - cerkiew","18,20,30,N3"],["Warszawska - cerkiew","01",22.510631,51.260114,"Skansen","18,20,30"],["Warszawska - cerkiew","02",22.510536,51.259935,"Gen. Zajączka","18,20,30,Zielona"],["Skansen","01",22.504778,51.264195,"Gajowa","18,30,N3"],["Skansen","02",22.505251,51.263009,"Warszawska - cerkiew","18,20,30,Zielona"],["Skansen","03",22.503928,51.264005,"Skowronkowa","20"],["Skansen","04",22.504383,51.263179,"Skansen","N3"],["Skansen","05",22.50431,51.26329,"","N3"],["Skowronkowa","01",22.500911,51.265753,"Główna","20"],["Skowronkowa","02",22.497044,51.267813,"Skansen","20,Zielona"],["Główna","01",22.491613,51.271171,"Kmieca","20"],["Główna","02",22.492481,51.270485,"Skowronkowa","20,Zielona"],["Kmieca","01",22.484603,51.275243,"Dębówka II","20"],["Kmieca","02",22.48472,51.275015,"Główna","20,Zielona"],["Dębówka II","01",22.47839,51.278901,"Dębówka","20"],["Dębówka II","02",22.480738,51.277325,"Kmieca","20,Zielona"],["Nowickiego","01",22.530786,51.261503,"Mineralna","2,4,7,8,37,N3"],["Nowickiego","02",22.531071,51.2607,"Sikorskiego","2,4,7,8,13,37,42,N3,Zielona"],["Nowickiego","03",22.531823,51.260726,"Sikorskiego","13,42"],["Popiełuszki","01",22.530621,51.255639,"Nowickiego","2,4,7,8,13,37,42,301,Zielona"],["Popiełuszki","02",22.528439,51.254824,"Rondo Krwiodawców","4,7,37,42,301"],["Sikorskiego","01",22.535805,51.257448,"Lubomelska","301,Zielona"],["Sikorskiego","02",22.531634,51.258135,"Popiełuszki/Puławska","2,4,7,8,13,37,42,301"],["Sikorskiego","03",22.533124,51.258861,"Kosmowskiej","13,42"],["Sikorskiego","05",22.530653,51.259368,"Gen. Zajączka","N3"],["Mineralna","01",22.528671,51.263535,"Poligonowa - osiedle","4,8,47,Biała"],["Mineralna","02",22.528845,51.262211,"Nowickiego","2,4,7,8,37,N3,Zielona"],["Mineralna","03",22.527636,51.262903,"Tarasowa","2,7,37,47,N3"],["Tarasowa","01",22.521339,51.26479,"Bogdanówka","2,7,37,47,N3"],["Tarasowa","02",22.523821,51.264076,"Mineralna","2,7,37,47,Biała,N3,Zielona"],["Ogród Botaniczny","02",22.517415,51.265622,"Tarasowa","2,7,37,47,Biała,N3,Zielona"],["Bogdanówka","01",22.513924,51.267422,"Lisa","2,7,37,47,N3"],["Bogdanówka","02",22.513023,51.267664,"Ogród Botaniczny","2,7,37,47,Biała,N3,Zielona"],["Lisa","01",22.51111,51.27087,"Zbożowa","2,7,37,47,N3"],["Lisa","02",22.5106,51.27173,"Bogdanówka","2,7,37,47,Biała,N3,Zielona"],["Dzbenin","01",22.504875,51.279211,"Szafranowa","7,18"],["Dzbenin","02",22.505416,51.278269,"Zbożowa","7,18,Biała"],["Sławinkowska","01",22.50051,51.283843,"Marysin - Natalin","7,18"],["Sławinkowska","02",22.500087,51.283749,"Szafranowa","7,18,Biała"],["Sławinkowska","03",22.500211,51.283842,"","18"],["Szafranowa","01",22.50271,51.28153,"Sławinkowska","7,18"],["Szafranowa","02",22.50318,51.28103,"Dzbenin","7,18,Biała"],["Wytwórnia Szczepionek","02",22.485145,51.26364,"Główna","20"],["Poligonowa - osiedle","01",22.52901,51.26744,"Zielone Wzgórze","4,8,47,Biała"],["Poligonowa - osiedle","02",22.52857,51.26651,"Mineralna","4,8,47"],["Zielone Wzgórze","01",22.52926,51.27026,"Górki Czechowskie","4,8,47,Biała"],["Zielone Wzgórze","02",22.528804,51.2691,"Poligonowa - osiedle","4,8,47"],["Górki Czechowskie","01",22.52773,51.277277,"Poligon","4,8,47,Biała"],["Górki Czechowskie","02",22.528265,51.27754,"Zielone Wzgórze","4,8,47"],["Poligon","01",22.529936,51.280556,"Poligonowa","4,8"],["Poligon","02",22.52982,51.28069,"Górki Czechowskie","4,8"],["Poligonowa","01",22.53028,51.28438,"Choiny","4,8"],["Poligonowa","02",22.530133,51.284387,"Poligon","4,8,34,44"],["Jakubowice - Ogrodowa","01",22.54547,51.289422,"Jakubowice - Akacjowa","44"],["Jakubowice - Ogrodowa","02",22.546214,51.288493,"Choiny","44"],["Jakubowice - Akacjowa","01",22.542513,51.294286,"Jakubowice - Kasztanowa","44"],["Jakubowice - Akacjowa","02",22.542743,51.29282,"Jakubowice - Ogrodowa","44"],["Jakubowice - Kasztanowa","01",22.540062,51.303029,"Jakubowice - Szkolna","44"],["Jakubowice - Kasztanowa","02",22.540355,51.301298,"Jakubowice - Akacjowa","44"],["Jakubowice - Szkolna","01",22.5377,51.311834,"Jakubowice - Nowowiejska","44"],["Jakubowice - Szkolna","02",22.537808,51.31079,"Jakubowice - Kasztanowa","44"],["Jakubowice - Nowowiejska","01",22.532077,51.319513,"Jakubowice - Słoneczne Wzgórze","44"],["Jakubowice - Nowowiejska","02",22.532756,51.318663,"Jakubowice - Szkolna","44"],["Jakubowice - Słoneczne Wzgórze","01",22.52804,51.321642,"Jakubowice - Czeremchowa","44"],["Jakubowice - Słoneczne Wzgórze","02",22.52954,51.32087,"Jakubowice - Nowowiejska","44"],["Jakubowice - Czeremchowa","01",22.52415,51.325034,"Jakubowice - Zemborska","44"],["Jakubowice - Zemborska","01",22.517978,51.328297,"Smugi II","44"],["Jakubowice - Zemborska","02",22.519956,51.327104,"Jakubowice - Słoneczne Wzgórze","44"],["Smugi II","01",22.50873,51.333066,"Majdan Krasieniński - sklep","44"],["Smugi II","02",22.50954,51.332508,"Jakubowice - Zemborska","44"],["Elizówka","01",22.576189,51.298267,"Elizówka - obwodnica","18"],["Elizówka","02",22.5762,51.29774,"Elizówka II","18"],["Elizówka bloki","01",22.577442,51.288523,"Elizówka hotel","18"],["Elizówka bloki","02",22.576963,51.287672,"Elizówka - giełda","18"],["Elizówka bloki","04",22.577087,51.288064,"IKEA wiadukt","18,23,42"],["Elizówka hotel","01",22.58039,51.29772,"Elizówka","18"],["Elizówka II","02",22.575247,51.29376,"Elizówka bloki","18"],["Elizówka - obwodnica","01",22.576793,51.302288,"Dys - Samsonówka","18"],["Elizówka - obwodnica","02",22.576743,51.302225,"Elizówka","18"],["Dys - Samsonówka","01",22.588287,51.30473,"Dys - Słoneczna","18"],["Dys - Słoneczna","01",22.582676,51.305245,"Dys - Wąwozowa","18"],["Dys - Wąwozowa","01",22.577163,51.305086,"","18"],["Dys - Wąwozowa","02",22.577145,51.304914,"Elizówka - obwodnica","18"],["Majdan Krasieniński - sklep","01",22.488239,51.343683,"Majdan Krasieniński","44"],["Majdan Krasieniński - sklep","02",22.489941,51.342642,"Smugi II","7,44"],["Majdan Krasieniński","01",22.4782,51.34892,"Krasienin - skrzyżowanie","44"],["Majdan Krasieniński","02",22.479832,51.347961,"Majdan Krasieniński - sklep","44"],["Krasienin - skrzyżowanie","01",22.471816,51.353674,"Krasienin - Lipy","44"],["Krasienin - skrzyżowanie","02",22.474161,51.350838,"Majdan Krasieniński","44"],["Krasienin - Lipy","01",22.47041,51.35733,"Krasienin-Kolonia - szkoła","44"],["Krasienin - Lipy","02",22.470947,51.35534,"Krasienin - skrzyżowanie","44"],["Krasienin-Kolonia - szkoła","01",22.468688,51.361739,"Krasienin-Kolonia","44"],["Krasienin-Kolonia - szkoła","02",22.468705,51.361234,"Krasienin - Lipy","44"],["Krasienin-Kolonia","01",22.467406,51.369608,"Kawka - szklarnia","44"],["Krasienin-Kolonia","02",22.467245,51.369594,"Krasienin-Kolonia - szkoła","44"],["Rudnik - kościół","01",22.597944,51.283671,"Zajezdnia Grygowej","16,74"],["Rudnik - kościół","02",22.59774,51.28385,"Rudnik","16,74"],["Rudnik","01",22.60365,51.28111,"Rudnik - kościół","16,74"],["Rudnik","02",22.60364,51.28093,"Narcyzowa","16,74,922"],["Marianówka","01",22.61347,51.28643,"Kolonia Pliszczyn","74"],["Marianówka","02",22.61311,51.28624,"Rudnik","74"],["Kolonia Pliszczyn","01",22.61919,51.2896,"Kolonia Pliszczyn II","74"],["Kolonia Pliszczyn","02",22.61884,51.28979,"Marianówka","74"],["Kolonia Pliszczyn II","01",22.61676,51.29217,"Łagiewniki","74"],["Kolonia Pliszczyn II","02",22.61609,51.2926,"Kolonia Pliszczyn","74"],["Łagiewniki","03",22.61043,51.2963,"Ciecierzyn - Żulin III","74"],["Łagiewniki","04",22.611531,51.295857,"Kolonia Pliszczyn II","74"],["Ciecierzyn - Żulin III","01",22.59802,51.30065,"Ciecierzyn - Żulin II","74"],["Ciecierzyn - Żulin III","02",22.600061,51.299757,"Łagiewniki","74"],["Ciecierzyn - Żulin II","01",22.59311,51.30227,"Ciecierzyn - Żulin","74"],["Ciecierzyn - Żulin II","02",22.592991,51.302077,"Ciecierzyn - Żulin III","74"],["Ciecierzyn - Żulin","01",22.591004,51.3039,"","74"],["Ciecierzyn - Żulin","02",22.591219,51.303927,"Ciecierzyn - Żulin II","74"],["Ciecierzyn I","01",22.599338,51.311517,"Ciecierzyn - szkoła","24"],["Ciecierzyn I","02",22.59752,51.310268,"Elizówka - giełda","24"],["Ciecierzyn - szkoła","01",22.601953,51.315897,"Dys - Gajowa","24"],["Ciecierzyn - szkoła","02",22.602619,51.315721,"Ciecierzyn I","24"],["Dys - Gajowa","01",22.590889,51.316095,"Dys - zalew","24"],["Dys - Gajowa","02",22.591848,51.316128,"Ciecierzyn - szkoła","24"],["Dys - zalew","01",22.580077,51.314243,"Dys - Wąwozowa II","24"],["Dys - zalew","02",22.581557,51.314673,"Dys - Gajowa","24"],["Dys - Wąwozowa II","01",22.5746,51.31178,"Dys - szkoła","24"],["Dys - Wąwozowa II","02",22.57541,51.31195,"Dys - zalew","24"],["Dys - szkoła","01",22.5629,51.31373,"Dys - Zbożowa","24"],["Dys - szkoła","02",22.56425,51.31257,"Dys - Wąwozowa II","24"],["Dys - Zbożowa","01",22.56098,51.32243,"Pólko - Lipowa","24"],["Dys - Zbożowa","02",22.56097,51.32081,"Dys - szkoła","24"],["Pólko - Lipowa","01",22.55913,51.32697,"Pólko - Kasztanowa","24"],["Pólko - Lipowa","02",22.55917,51.32659,"Dys - Zbożowa","24"],["Pólko - Kasztanowa","01",22.55341,51.33386,"Nasutów - masarnia","24"],["Pólko - Kasztanowa","02",22.553423,51.333513,"Pólko - Lipowa","24"],["Nasutów - masarnia","01",22.54616,51.34259,"Nasutów-Kolonia","24"],["Nasutów - masarnia","02",22.54638,51.34202,"Pólko - Kasztanowa","24"],["Nasutów-Kolonia","01",22.539158,51.35111,"Nasutów - kościół","24"],["Nasutów-Kolonia","02",22.53919,51.35079,"Nasutów - masarnia","24"],["Nasutów - kościół","01",22.53113,51.36134,"","24"],["Nasutów - kościół","02",22.53089,51.3613,"Nasutów-Kolonia","24"],["Zagrodna","01",22.627798,51.294386,"Pliszczyn - szkoła","22"],["Zagrodna","02",22.628097,51.292535,"Rudnik PKP","22,922"],["Pliszczyn","01",22.64013,51.30175,"Felin Spiessa","22"],["Pliszczyn","02",22.63888,51.30191,"Pliszczyn - szkoła","22,922"],["Pliszczyn","03",22.639958,51.301784,"Pliszczyn - remiza","22"],["Pliszczyn - szkoła","01",22.63466,51.30009,"Pliszczyn","22"],["Pliszczyn - szkoła","02",22.63445,51.30012,"Zagrodna","22,922"],["Pliszczyn - remiza","01",22.650064,51.300694,"Łysaków","22"],["Pliszczyn - remiza","02",22.649421,51.300774,"Pliszczyn","22,922"],["Łysaków","01",22.659589,51.297027,"Sobianowice II","22"],["Łysaków","02",22.660379,51.297327,"Pliszczyn - remiza","22,922"],["Sobianowice II","01",22.6681,51.299027,"Sobianowice","22"],["Sobianowice II","02",22.6673,51.299121,"Łysaków","22,922"],["Sobianowice","01",22.679589,51.30084,"Sobianowice - skrzyżowanie","22"],["Sobianowice","02",22.6788,51.3008,"Sobianowice II","22,922"],["Sobianowice - szkoła","02",22.687279,51.30408,"Sobianowice","22,922"],["Sobianowice - skrzyżowanie","01",22.689129,51.305266,"Bystrzyca - kościół","22"],["Sobianowice - skrzyżowanie","02",22.687789,51.304966,"Sobianowice - szkoła","22,922"],["Wólka","01",22.634948,51.266666,"Zabytkowa","22"],["Wólka","02",22.634354,51.2658,"Kasprowicza - Wólka","2,22,922"],["Wólka","03",22.63542,51.26653,"Długie - stolarnia","2"],["Długie - stolarnia","01",22.640367,51.270904,"Długie","2"],["Długie - stolarnia","02",22.63902,51.26998,"Wólka","2,922"],["Długie","01",22.648342,51.274497,"Turka","2"],["Długie","02",22.646173,51.273813,"Długie - stolarnia","2,922"],["Turka","01",22.659352,51.278533,"Turka - Dębowa","2"],["Turka","02",22.657903,51.278067,"Długie","2,922"],["Turka - Dębowa","01",22.664164,51.276587,"Turka - os. Borek","2,72"],["Turka - Dębowa","02",22.663792,51.277106,"Turka","2,72,922"],["Turka - os. Borek","01",22.66597,51.273946,"","2,72"],["Turka - os. Borek","02",22.666177,51.273279,"Turka - Dębowa","2,72,922"],["Franciszków - Szkolna II","01",22.717388,51.224195,"Franciszków - Szkolna","5"],["Franciszków - Szkolna II","02",22.717624,51.224625,"Kosynierów II","5"],["Wyszyńskiego - Klonowa","01",22.6952,51.209028,"Klonowa - kościół","35"],["Wyszyńskiego - Klonowa","02",22.6952,51.209397,"Wyszyńskiego - Wiejska","35"],["Kalinówka","01",22.66149,51.20554,"Kalinówka - wiadukt","35"],["Kalinówka","02",22.662419,51.20528,"Kalinówka - stacja paliw","35"],["Kalinówka - wiadukt","01",22.67307,51.20127,"Wyszyńskiego - cmentarz","35"],["Kalinówka - wiadukt","02",22.672119,51.201733,"Kalinówka","35"],["Lotników Polskich - wiadukt","02",22.67498,51.20187,"Kalinówka - wiadukt","35"],["Wyszyńskiego - cmentarz","01",22.69261,51.19915,"Wyszyńskiego - Wiejska","35"],["Wyszyńskiego - cmentarz","02",22.6919,51.19864,"Lotników Polskich - wiadukt","35"],["Wyszyńskiego - Wiejska","01",22.69477,51.20509,"Wyszyńskiego - Klonowa","35"],["Wyszyńskiego - Wiejska","02",22.69452,51.20401,"Wyszyńskiego - cmentarz","35"],["Klonowa - kościół","01",22.70297,51.21006,"Rondo Żołnierzy Wyklętych","35"],["Klonowa - kościół","02",22.70372,51.21017,"Wyszyńskiego - Klonowa","35"],["Abramowice Prywatne","01",22.63257,51.20548,"Kalinówka - Dwie Topole","73"],["Abramowice Prywatne","02",22.63209,51.20562,"Abramowice Prywatne I","73"],["Kalinówka - Dwie Topole","01",22.639595,51.208077,"Kalinówka - skrzyżowanie","73"],["Kalinówka - Dwie Topole","02",22.640213,51.20905,"Abramowice Prywatne","73"],["Kalinówka - skrzyżowanie","01",22.64304,51.21193,"Felin Kalinówka","73"],["Kalinówka - skrzyżowanie","02",22.64249,51.21147,"Kalinówka - Dwie Topole","73"],["Kalinówka - stacja paliw","01",22.64779,51.21078,"Kalinówka","35"],["Kalinówka - stacja paliw","02",22.64622,51.21148,"Felin Kalinówka","35"],["Wólka II","01",22.642082,51.262022,"Świdniczek","52"],["Wólka II","02",22.640762,51.262714,"Wólka - masarnia","52"],["Wólka - masarnia","01",22.63557,51.26403,"Wólka II","52"],["Wólka - masarnia","02",22.63485,51.26439,"Kasprowicza - szkoła","52"],["Świdniczek","01",22.649506,51.259123,"Biskupie Kolonia","52"],["Świdniczek","02",22.647701,51.259548,"Wólka II","52"],["Biskupie Kolonia","01",22.662747,51.257294,"Świdnik Mały","52"],["Biskupie Kolonia","02",22.660383,51.257616,"Świdniczek","52"],["Świdnik Mały","01",22.675388,51.256016,"Świdnik Mały - szkoła","52"],["Świdnik Mały","02",22.673799,51.256233,"Biskupie Kolonia","52"],["Świdnik Mały - szkoła","01",22.681965,51.255348,"Świdnik Duży Pierwszy","52"],["Świdnik Mały - szkoła","02",22.680615,51.255585,"Świdnik Mały","52"],["Świdnik Duży Pierwszy","01",22.693041,51.254168,"Świdnik Duży - Leśniczówka","52"],["Świdnik Duży Pierwszy","02",22.691079,51.254473,"Świdnik Mały - szkoła","52"],["Świdnik Duży - Leśniczówka","01",22.704538,51.253006,"","52"],["Świdnik Duży - Leśniczówka","02",22.704171,51.253064,"Świdnik Duży Pierwszy","52"],["Franciszków - Szkolna","01",22.720604,51.226995,"Port Lotniczy Lublin - odloty","5"],["Franciszków - Szkolna","02",22.72094,51.22749,"Franciszków - Szkolna II","5"],["Franciszków - skrzyżowanie","01",22.728134,51.233192,"Jacków","5"],["Franciszków - skrzyżowanie","02",22.728224,51.233341,"Port Lotniczy Lublin - przyloty","5"],["Jacków","01",22.7388,51.22958,"Jacków - sklep","5"],["Jacków","02",22.73713,51.23023,"Franciszków - skrzyżowanie","5"],["Jacków - sklep","01",22.75167,51.22494,"Jacków - fabryka","5"],["Jacków - sklep","02",22.74703,51.226734,"Jacków","5"],["Jacków - fabryka","01",22.762607,51.221748,"Mełgiew - Lubelska","5"],["Jacków - fabryka","02",22.76314,51.22187,"Jacków - sklep","5"],["Mełgiew - Lubelska","01",22.770688,51.226376,"Mełgiew","5"],["Mełgiew - Lubelska","02",22.772897,51.228687,"Jacków - fabryka","5"],["Mełgiew","01",22.779914,51.230839,"","5"],["Mełgiew","02",22.780059,51.230434,"Mełgiew - Lubelska II","5"],["Mełgiew - Lubelska II","02",22.773789,51.229591,"Mełgiew - Lubelska","5"],["Dominów - ogródki działkowe","01",22.59948,51.17716,"Dominów - skrzyżowanie","3,16"],["Dominów - ogródki działkowe","02",22.59965,51.17752,"Głusk","3,16"],["Dominów - skrzyżowanie","01",22.60019,51.17281,"Kolonia Dominów","3,16"],["Dominów - skrzyżowanie","02",22.600455,51.1727,"Dominów - ogródki działkowe","3,16"],["Kolonia Dominów","01",22.60097,51.16835,"Dominów","3"],["Kolonia Dominów","02",22.60113,51.16851,"Dominów - skrzyżowanie","3"],["Dominów","01",22.60163,51.163901,"","3"],["Dominów","02",22.60165,51.163724,"Kolonia Dominów","3"],["Dominów - Urząd Gminy","01",22.59603,51.17169,"Dominów - skrzyżowanie","16"],["Dominów - Urząd Gminy","02",22.594473,51.171804,"Abramowicka Dominów","16"],["Kawka - szklarnia","01",22.46821,51.37552,"Kawka","44"],["Kawka - szklarnia","02",22.46809,51.37574,"Krasienin-Kolonia","44"],["Kawka","01",22.46949,51.38193,"Kawka - remiza","44"],["Kawka","02",22.46931,51.38164,"Kawka - szklarnia","44"],["Kawka - remiza","01",22.47061,51.38715,"Kawka - Zakątek","44"],["Kawka - remiza","02",22.47045,51.38735,"Kawka","44"],["Kawka - Zakątek","01",22.47226,51.39502,"Kawka - las","44"],["Kawka - Zakątek","02",22.47196,51.39514,"Kawka - remiza","44"],["Kawka - las","01",22.47333,51.39836,"","44"],["Kawka - las","02",22.47326,51.39875,"Kawka - Zakątek","44"],["Ćmiłów","01",22.58239,51.16692,"Ćmiłów - kościół","17"],["Ćmiłów","02",22.58198,51.16542,"Abramowicka Dominów","17,917"],["Ćmiłów - kościół","01",22.58126,51.16021,"Mętów - szkoła","17"],["Ćmiłów - kościół","02",22.58113,51.16155,"Ćmiłów","17,917"],["Mętów - szkoła","01",22.58343,51.15364,"Mętów","17"],["Mętów - szkoła","02",22.5837,51.1544,"Ćmiłów - kościół","17,917"],["Mętów","02",22.59016,51.14731,"Mętów - szkoła","17,917"],["Mętów","03",22.59079,51.14632,"Głuszczyzna","17"],["Głuszczyzna","01",22.59765,51.14182,"Zajezdnia Grygowej","17,20"],["Głuszczyzna","02",22.59723,51.14207,"Mętów","17,917"],["Głuszczyzna - sklep","01",22.5998,51.1377,"Czerniejów - szkoła","17"],["Głuszczyzna - sklep","02",22.599446,51.13928,"Głuszczyzna","17,917"],["Czerniejów - szkoła","01",22.599379,51.121313,"Czerniejów","17"],["Czerniejów - szkoła","02",22.6005,51.1236,"Głuszczyzna - sklep","17,917"],["Czerniejów","01",22.594621,51.115393,"Jabłonna - stacja paliw","17"],["Czerniejów","02",22.595257,51.1159,"Czerniejów - szkoła","17,917"],["Jabłonna - stacja paliw","01",22.5842,51.105227,"Jabłonna - Urząd Gminy","17"],["Jabłonna - stacja paliw","02",22.5857,51.1061,"Czerniejów","17,917"],["Jabłonna - Urząd Gminy","01",22.579049,51.09591,"Jabłonna - Urząd Gminy","17"],["Jabłonna - Urząd Gminy","02",22.578946,51.096813,"Jabłonna - stacja paliw","17,917"],["Traugutta - szkoła","01",22.68606,51.22288,"Dworzec Świdnik Miasto","35"],["Traugutta - szkoła","02",22.68564,51.22229,"Racławicka - os. Radość","35"],["Racławicka - os. Radość","01",22.68715,51.21833,"Traugutta - szkoła","35"],["Racławicka - os. Radość","02",22.68807,51.21775,"Racławicka II","35"],["Kolonia Świdnik Mały","01",22.674144,51.241329,"Kolonia Świdnik Mały - rondo","5"],["Kolonia Świdnik Mały","02",22.672369,51.241649,"Metalurgiczna II","5"],["Kolonia Świdnik Mały","03",22.67271,51.23976,"Nadleśna","5"],["Kolonia Świdnik Mały - rondo","02",22.677933,51.241006,"Kolonia Świdnik Mały","5"],["Żwirki i Wigury II","01",22.68482,51.225734,"Świdnik stadion","5"],["Żwirki i Wigury II","02",22.683851,51.22598,"Żwirki i Wigury","5"],["Świdnik stadion","01",22.695426,51.224791,"Dworzec Świdnik Miasto","5,55"],["Świdnik stadion","02",22.695421,51.22493,"Niepodległości - szpital","55"],["Świdnik stadion","04",22.693925,51.224421,"Żwirki i Wigury II","5"],["Jana Pawła II","01",22.672635,51.210023,"Lotników Polskich - działki","55,N2"],["Jana Pawła II","02",22.670626,51.210605,"Felin Europark","55,N2"],["Lotników Polskich - działki","01",22.682459,51.209549,"Lotników Polskich - stacja paliw","55,N2"],["Lotników Polskich - działki","02",22.68076,51.209193,"Jana Pawła II","55,N2"],["Lotników Polskich - stacja paliw","01",22.686594,51.213507,"Racławicka II","55,N2"],["Lotników Polskich - stacja paliw","02",22.685518,51.213041,"Lotników Polskich - działki","55,N2"],["Racławicka II","01",22.69251,51.215964,"Racławicka I","5,35,55,N2"],["Racławicka II","02",22.695452,51.215988,"Lotników Polskich - stacja paliw","5,35,55"],["Racławicka I","01",22.702937,51.215253,"Kosynierów I","5,35,55,N2"],["Racławicka I","02",22.705799,51.215048,"Racławicka II","5,35,55"],["Kosynierów I","01",22.709381,51.217369,"Gen. Okulickiego I","5,35,55,N2"],["Kosynierów I","02",22.709009,51.21707,"Racławicka I","5,35,55"],["Gen. Okulickiego I","01",22.708299,51.22069,"Gen. Okulickiego II","55,N2"],["Gen. Okulickiego II","01",22.701812,51.221718,"Niepodległości - szpital","55,N2"],["Niepodległości - szpital","01",22.69442,51.220924,"Dworzec Świdnik Miasto","55,N2"],["Niepodległości - szpital","02",22.695873,51.220551,"Niepodległości - Pl. Konstytucji","55"],["Kino LOT","01",22.693189,51.220318,"Dworzec Świdnik Miasto","5"],["Świdnik - Helikopter","01",22.69195,51.21827,"Racławicka II","5,N2"],["Świdnik - Helikopter","02",22.69228,51.218236,"Kino LOT","5"],["Niepodległości I","02",22.707793,51.218696,"Kosynierów I","55"],["Kosynierów II","02",22.710534,51.21952,"Kosynierów I","5,35"],["Nadleśna","01",22.67111,51.23527,"Żwirki i Wigury","5"],["Nadleśna","02",22.67145,51.23614,"Kolonia Świdnik Mały - rondo","5"],["Armii Krajowej","01",22.71715,51.21906,"Armii Krajowej - szkoła","35"],["Armii Krajowej","02",22.71745,51.2189,"Dworzec Świdnik Wschodni","35"],["Rondo Żołnierzy Wyklętych","02",22.710907,51.213197,"Klonowa - kościół","35"],["Rondo Żołnierzy Wyklętych","04",22.71286,51.21462,"Armii Krajowej","35"],["Niepodległości - Pl. Konstytucji","02",22.70227,51.21961,"Niepodległości I","55"],["Dworzec Świdnik Miasto","01",22.69405,51.22279,"Świdnik - Helikopter","5"],["Dworzec Świdnik Miasto","02",22.69413,51.22273,"Niepodległości - szpital","5,35,45,55,N2"],["Dworzec Świdnik Miasto","03",22.69363,51.22246,"Zajezdnia Grygowej","35,55,N2"],["Port Lotniczy Lublin - odloty","01",22.71622,51.235525,"Franciszków - skrzyżowanie","5"],["Port Lotniczy Lublin - przyloty","02",22.713541,51.235148,"Franciszków - Szkolna","5"],["Krężnica Jara PKP","01",22.464324,51.151111,"Krężnica Jara - most","8"],["Krężnica Jara PKP","02",22.46665,51.151206,"Marzanny","8"],["Krężnica Jara - most","01",22.459877,51.15061,"Krężnica Jara","8"],["Krężnica Jara - most","02",22.460586,51.151198,"Krężnica Jara PKP","8"],["Krężnica Jara","01",22.461877,51.14501,"","8"],["Krężnica Jara","02",22.462086,51.144862,"Krężnica Jara - most","8"],["Żwirki i Wigury","01",22.67353,51.22743,"Żwirki i Wigury II","5"],["Żwirki i Wigury","02",22.67264,51.22765,"Nadleśna","5"],["Armii Krajowej - szkoła","01",22.71388,51.21585,"Rondo Żołnierzy Wyklętych","35"],["Stasin Polny-wiadukt","01",22.457671,51.213893,"Stasin Polny PKP","12"],["Stasin Polny-wiadukt","02",22.457053,51.214118,"Konopnica - las","12"],["Stasin Polny PKP","01",22.470579,51.21264,"Stasin - szkoła","12"],["Stasin Polny PKP","02",22.469977,51.212718,"Stasin Polny-wiadukt","12"],["Stasin - szkoła","01",22.478261,51.212825,"Stasin","12"],["Stasin - szkoła","02",22.479202,51.212981,"Stasin Polny PKP","12"],["Stasin","01",22.491106,51.213061,"","12"],["Stasin","02",22.491412,51.213032,"Stasin - szkoła","12"],["Konopnica - kościół","01",22.457944,51.218412,"Konopnica - las","12,78"],["Konopnica - kościół","02",22.460609,51.219896,"Węglin Wróbla","12,43,78,85,912"],["Konopnica - kościół","03",22.457044,51.219543,"Konopnica - szkoła","43,85"],["Konopnica - las","01",22.449628,51.209506,"Zemborzyce Dolne","78"],["Konopnica - las","02",22.450032,51.209647,"Konopnica - kościół","12,45,78,912"],["Konopnica - las","03",22.449886,51.209512,"Stasin Polny-wiadukt","12,78"],["Zemborzyce Dolne","01",22.44285,51.19592,"Zemborzyce Tereszyńskie","78"],["Zemborzyce Dolne","02",22.44303,51.19596,"Konopnica - las","78"],["Zemborzyce Tereszyńskie","01",22.44979,51.19175,"Zemborzyce Tereszyńskie - szkoła","78"],["Zemborzyce Tereszyńskie","02",22.44974,51.192,"Zemborzyce Dolne","78"],["Zemborzyce Tereszyńskie - szkoła","01",22.46313,51.18373,"Zemborzyce Wojciechowskie","78"],["Zemborzyce Tereszyńskie - szkoła","02",22.463307,51.183804,"Zemborzyce Tereszyńskie","78"],["Zemborzyce Wojciechowskie","01",22.47472,51.17673,"Zemborzyce Wojciechowskie II","78"],["Zemborzyce Wojciechowskie","02",22.47489,51.17682,"Zemborzyce Tereszyńskie - szkoła","78"],["Zemborzyce Wojciechowskie II","01",22.48053,51.17321,"Ku Słońcu","78"],["Zemborzyce Wojciechowskie II","02",22.47965,51.17388,"Zemborzyce Wojciechowskie","78"],["Ku Słońcu","01",22.48608,51.16991,"Krężnicka - przejazd","78"],["Ku Słońcu","02",22.48592,51.17027,"Zemborzyce Wojciechowskie II","78"],["Pszczela - cmentarz","01",22.502961,51.178197,"Pszczela - granica miasta","78"],["Pszczela - cmentarz","02",22.502806,51.178169,"Zemborzyce - kościół","78"],["Pszczela - granica miasta","01",22.49689,51.18197,"Zemborzyce Podleśne - skrzyżowanie","78"],["Pszczela - granica miasta","02",22.49675,51.18181,"Pszczela - cmentarz","78"],["Zemborzyce Podleśne - skrzyżowanie","01",22.49008,51.18611,"Zemborzyce Podleśne I","78"],["Zemborzyce Podleśne - skrzyżowanie","02",22.4898,51.18605,"Pszczela - granica miasta","78"],["Zemborzyce Podleśne I","01",22.48442,51.18957,"Zemborzyce Podleśne - sklep","78"],["Zemborzyce Podleśne I","02",22.48424,51.18948,"Zemborzyce Podleśne - skrzyżowanie","78"],["Zemborzyce Podleśne - sklep","01",22.47888,51.19294,"Zemborzyce Podleśne","78"],["Zemborzyce Podleśne - sklep","02",22.47873,51.19287,"Zemborzyce Podleśne I","78"],["Zemborzyce Podleśne","01",22.48458,51.19847,"Zajezdnia Hutnicza","78"],["Zemborzyce Podleśne","02",22.48429,51.19834,"Zemborzyce Podleśne - sklep","78"],["Radawczyk Drugi - szkoła","01",22.4102,51.18328,"","43"],["Radawczyk Drugi - szkoła","04",22.40979,51.1838,"Radawiec Mały","43"],["Konopnica - szkoła","01",22.4466,51.22139,"Kozubszczyzna-przejazd","43,85"],["Konopnica - szkoła","02",22.443633,51.221238,"Konopnica - kościół","43,85"],["Motycz PKP - Marynin","01",22.42438,51.22104,"Marynin - ośrodek zdrowia","43"],["Motycz PKP - Marynin","02",22.42529,51.22081,"Kozubszczyzna-przejazd","43"],["Marynin - ośrodek zdrowia","01",22.418,51.22122,"Marynin - Cormay","43"],["Marynin - ośrodek zdrowia","02",22.41585,51.22093,"Motycz PKP - Marynin","43"],["Marynin - Cormay","01",22.40652,51.21962,"Radawiec Duży - lotnisko","43"],["Marynin - Cormay","02",22.4101,51.22022,"Marynin - ośrodek zdrowia","43"],["Radawiec Duży - lotnisko","01",22.3957,51.21579,"Radawiec Duży - Rudki","43"],["Radawiec Duży - lotnisko","02",22.39611,51.21617,"Marynin - Cormay","43"],["Kozubszczyzna - Urząd Gminy","03",22.42666,51.22341,"Kozubszczyzna II","85"],["Kozubszczyzna - Urząd Gminy","04",22.42561,51.22372,"Motycz PKP","85"],["Radawiec Duży - Rudki","01",22.39386,51.21304,"Radawiec Duży - skrzyżowanie","43"],["Radawiec Duży - Rudki","02",22.39473,51.21363,"Radawiec Duży - lotnisko","43"],["Stara Wieś - stawy","01",22.4061,51.24658,"Stara Wieś - remiza","85"],["Stara Wieś - stawy","02",22.40591,51.24619,"Motycz - hotel","85"],["Stara Wieś - remiza","01",22.39091,51.24034,"Motycz - szkoła","85"],["Stara Wieś - remiza","02",22.39646,51.24099,"Stara Wieś - stawy","85"],["Motycz - szkoła","01",22.37623,51.23874,"Motycz Leśny PKP","85"],["Motycz - szkoła","02",22.37935,51.23961,"Stara Wieś - remiza","85"],["Motycz - szkoła","04",22.37963,51.23898,"Kozubszczyzna","85"],["Motycz Leśny PKP","01",22.37061,51.23828,"Motycz Leśny - przejazd","85"],["Motycz Leśny PKP","02",22.37053,51.23817,"Motycz - szkoła","85"],["Motycz Leśny - przejazd","01",22.36091,51.24279,"Motycz Leśny - remiza","85"],["Motycz Leśny - przejazd","02",22.36053,51.24278,"Motycz Leśny PKP","85"],["Motycz Leśny - remiza","01",22.351028,51.242618,"","85"],["Motycz Leśny - remiza","02",22.351173,51.242381,"Motycz Leśny - przejazd","85"],["Radawiec Duży - skrzyżowanie","01",22.38015,51.21446,"Radawiec Duży","43"],["Radawiec Duży - skrzyżowanie","02",22.3806,51.21525,"Radawiec Duży - Rudki","43"],["Motycz - Gawidzielówka","01",22.41749,51.2359,"Konopnica - skrzyżowanie","85"],["Motycz - Gawidzielówka","02",22.41715,51.23589,"Motycz Góry","85"],["Kozubszczyzna II","01",22.41548,51.22683,"Kozubszczyzna","85"],["Kozubszczyzna II","02",22.41628,51.22647,"Kozubszczyzna - Urząd Gminy","85"],["Kozubszczyzna","01",22.40483,51.23002,"Motycz Góry","85"],["Kozubszczyzna","02",22.40352,51.22997,"Kozubszczyzna II","85"],["Motycz Góry","01",22.40614,51.23222,"Motycz - Gawidzielówka","85"],["Motycz Góry","02",22.40655,51.23284,"Kozubszczyzna","85"],["Uniszowice - kapliczka","01",22.45197,51.24267,"Uniszowice - sklep meblowy","79"],["Kleopatry","01",22.483901,51.246921,"Szerokie - drukarnia","79"],["Szerokie - drukarnia","01",22.475261,51.246554,"Szerokie - posesja 101","79"],["Szerokie - posesja 101","01",22.47209,51.2467,"Dąbrowica - warsztat","79"],["Dąbrowica - warsztat","01",22.46387,51.24655,"Dąbrowica - sklep","79"],["Dąbrowica - sklep","01",22.457788,51.245264,"Uniszowice - kapliczka","79"],["Uniszowice - sklep meblowy","01",22.445914,51.241081,"Pietrzakowizna","79"],["Pietrzakowizna","01",22.43565,51.24046,"Konopnica - skrzyżowanie","79"],["Konopnica - skrzyżowanie","01",22.4282,51.238592,"Motycz - chłodnia","79"],["Konopnica - skrzyżowanie","02",22.4263,51.23764,"Motycz - Gawidzielówka","85"],["Konopnica - skrzyżowanie","03",22.42623,51.23744,"Motycz - chłodnia","85"],["Motycz - chłodnia","02",22.417874,51.244345,"Motycz - hotel","79,85"],["Motycz - chłodnia","04",22.418483,51.243252,"Konopnica - skrzyżowanie","85"],["Motycz - hotel","01",22.416668,51.248433,"Stara Wieś - stawy","85"],["Motycz - hotel","02",22.41898,51.24804,"Uniszowice","79"],["Motycz - hotel","04",22.416128,51.248449,"Motycz - chłodnia","85"],["Uniszowice","02",22.43153,51.24932,"Uniszowice - stawy","79"],["Uniszowice - stawy","02",22.442756,51.251643,"Uniszowice - działki","79"],["Uniszowice - działki","02",22.453261,51.254818,"Kolonia Dąbrowica","79"],["Radawiec Duży","01",22.38293,51.21124,"Radawiec Duży - remiza","43"],["Radawiec Duży","02",22.38273,51.21149,"Radawiec Duży - skrzyżowanie","43"],["Radawiec Duży - remiza","01",22.38614,51.20661,"Radawiec Duży - kościół","43"],["Radawiec Duży - remiza","02",22.3865,51.20621,"Radawiec Duży","43"],["Radawiec Duży - kościół","01",22.38589,51.20303,"Radawiec Duży II","43"],["Radawiec Duży - kościół","02",22.38596,51.20313,"Radawiec Duży - remiza","43"],["Radawiec Duży II","01",22.39051,51.19714,"Radawiec Mały - skład budowlany","43"],["Radawiec Duży II","02",22.3897,51.19787,"Radawiec Duży - kościół","43"],["Radawiec Mały - skład budowlany","01",22.39568,51.1901,"Radawiec Mały","43"],["Radawiec Mały - skład budowlany","02",22.39532,51.19038,"Radawiec Duży II","43"],["Radawiec Mały","01",22.40077,51.18719,"Radawczyk Drugi - szkoła","43"],["Radawiec Mały","02",22.40263,51.18705,"Radawiec Mały - skład budowlany","43"],["Kozubszczyzna-przejazd","01",22.429415,51.221111,"Motycz PKP","43,85"],["Kozubszczyzna-przejazd","02",22.43159,51.22136,"Konopnica - szkoła","43,85"],["Motycz PKP","01",22.423659,51.221837,"Kozubszczyzna - Urząd Gminy","85"],["Motycz PKP","02",22.424104,51.221763,"Kozubszczyzna-przejazd","85"],["Urodzajna","01",22.46638,51.26123,"Dąbrowica","3"],["Urodzajna","02",22.4664,51.26104,"Kolonia Dąbrowica","3"],["Dąbrowica","01",22.46248,51.266696,"","3"],["Dąbrowica","02",22.462583,51.266478,"Urodzajna","3"],["Dębówka","01",22.47119,51.28312,"Barak","20"],["Dębówka","02",22.473038,51.281746,"Dębówka II","20,Zielona"],["Barak","01",22.466057,51.286066,"Panieńszczyzna","20"],["Barak","02",22.464558,51.286638,"Dębówka","20,Zielona"],["Panieńszczyzna","01",22.454414,51.292715,"Panieńszczyzna - cmentarz","20"],["Panieńszczyzna","02",22.455266,51.291949,"Barak","20,Zielona"],["Panieńszczyzna - cmentarz","01",22.444982,51.298055,"Jastków","20"],["Panieńszczyzna - cmentarz","02",22.446957,51.296683,"Panieńszczyzna","20,Zielona"],["Jastków","01",22.433367,51.304663,"Jastków - biblioteka","20"],["Jastków","02",22.434819,51.303589,"Panieńszczyzna - cmentarz","20,Zielona"],["Jastków - biblioteka","01",22.43356,51.31207,"Jastków Podleśny","20"],["Jastków - biblioteka","02",22.43329,51.31136,"Jastków","20,Zielona"],["Jastków Podleśny","01",22.43472,51.32463,"Piotrowice Wielkie","20"],["Jastków Podleśny","02",22.434517,51.323933,"Jastków - biblioteka","20"],["Piotrowice Wielkie","01",22.43135,51.33763,"Piotrawin-Wygoda","20"],["Piotrowice Wielkie","02",22.430823,51.33724,"Jastków Podleśny","20"],["Piotrawin-Wygoda","01",22.432954,51.3406,"","20"],["Piotrawin-Wygoda","02",22.432966,51.340501,"Piotrowice Wielkie","20"],["Marysin - Natalin","01",22.49473,51.29428,"Snopków - obwodnica","7,18"],["Marysin - Natalin","02",22.49513,51.29236,"Sławinkowska","7,18"],["Snopków - obwodnica","01",22.491866,51.302979,"Snopków - rondo","7,18"],["Snopków - obwodnica","02",22.49294,51.299016,"Marysin - Natalin","7,18"],["Snopków - rondo","01",22.490853,51.307971,"Snopków - osiedle","7,18"],["Snopków - rondo","02",22.490605,51.30619,"Snopków - obwodnica","7,18"],["Snopków - osiedle","01",22.49077,51.31122,"Kolonia Snopków","7,18"],["Snopków - osiedle","02",22.49053,51.3115,"Snopków - rondo","7,18"],["Helenów I","01",22.49735,51.328354,"Smugi","7,18"],["Helenów I","02",22.49709,51.326593,"Kolonia Snopków","7,18"],["Smugi","01",22.497776,51.333545,"","7,18"],["Smugi","02",22.497659,51.333515,"Helenów I","7,18"],["Smugi","03",22.49775,51.33507,"Majdan Krasieniński - sklep","7"],["Kolonia Snopków","01",22.496773,51.321977,"Helenów I","7,18"],["Kolonia Snopków","02",22.496578,51.320981,"Snopków - osiedle","7,18"],["Bystrzyca - kościół","01",22.697964,51.30802,"Bystrzyca - szkoła","22"],["Bystrzyca - kościół","02",22.699389,51.30856,"Sobianowice - skrzyżowanie","22,922"],["Bystrzyca - szkoła","01",22.7089,51.31332,"Charlęż","22"],["Bystrzyca - szkoła","02",22.7096,51.313954,"Bystrzyca - kościół","22,922"],["Charlęż","01",22.717046,51.325127,"Charlęż - szkoła","22"],["Charlęż","02",22.717568,51.326247,"Bystrzyca - szkoła","22,922"],["Charlęż - szkoła","01",22.721904,51.333153,"Charlęż - las","22"],["Charlęż - szkoła","02",22.72,51.3302,"Charlęż","22,922"],["Charlęż - las","01",22.725989,51.339767,"Jawidz II","22"],["Charlęż - las","02",22.725536,51.339313,"Charlęż - szkoła","22,922"],["Jawidz II","01",22.7335,51.3504,"Zawieprzyce - skrzyżowanie","22"],["Jawidz II","02",22.7315,51.3491,"Charlęż - las","22,922"],["Zawieprzyce - skrzyżowanie","01",22.744376,51.35382,"Zawieprzyce","22"],["Zawieprzyce - skrzyżowanie","02",22.7414,51.353,"Jawidz II","22,922"],["Zawieprzyce","01",22.756619,51.357931,"","22"],["Zawieprzyce","02",22.756493,51.357863,"Zawieprzyce - skrzyżowanie","22,922"],["Dąbrowica - ośrodek zdrowia","01",22.4478,51.25762,"Płouszowice Kolonia","33"],["Dąbrowica - ośrodek zdrowia","02",22.4491,51.25704,"Kolonia Dąbrowica","33"],["Płouszowice Kolonia","01",22.43887,51.26132,"Płouszowice Pierwsze","33"],["Płouszowice Kolonia","02",22.44052,51.26045,"Dąbrowica - ośrodek zdrowia","33"],["Płouszowice Pierwsze","01",22.4326,51.26367,"Płouszowice - cegielnia","33"],["Płouszowice - cegielnia","01",22.41828,51.26687,"Płouszowice Drugie - zajazd","33"],["Płouszowice - cegielnia","02",22.419024,51.266696,"Płouszowice Pierwsze","33"],["Płouszowice Drugie - zajazd","01",22.40487,51.26734,"Płouszowice - kapliczka","33"],["Płouszowice Drugie - zajazd","02",22.40861,51.26706,"Płouszowice - cegielnia","33"],["Płouszowice - kapliczka","01",22.39402,51.26778,"Tomaszowice - Lipy","33"],["Płouszowice - kapliczka","02",22.39576,51.26753,"Płouszowice Drugie - zajazd","33"],["Tomaszowice - Lipy","01",22.38584,51.27054,"Tomaszowice - sklep","33"],["Tomaszowice - Lipy","02",22.38739,51.26957,"Płouszowice - kapliczka","33"],["Tomaszowice - sklep","01",22.372059,51.276354,"Tomaszowice - kościół","33"],["Tomaszowice - kościół","01",22.37152,51.27822,"","33"],["Tomaszowice - kościół","02",22.37176,51.27798,"Tomaszowice - Lipy","33"],["Dworzec Świdnik Wschodni","01",22.71431,51.22086,"Armii Krajowej","35"],["Dworzec Świdnik Wschodni","02",22.71431,51.22086,"Kosynierów II","35"],["ZIELONA-Zajezdnia Grygowej","01",22.623404,51.230571,"Zajezdnia Grygowej","45,Zielona"]];
+const slug = s => norm(s).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const lineType = l => /^1(5\d|6[0-2])$/.test(l) ? 11 : 3;            // 150–162 to trolejbusy
+const lineColor = l => /^N/i.test(l) ? '#2b3550' : lineType(l) === 11 ? '#1d5fa8' : '#296d29';
+
+const Demo = {
+  on: false, stops: [], lines: new Map(), byId: new Map(),
+  build() {
+    this.stops = STOPS.map(([n, c, lon, lat, dir, ls]) => [slug(n) + c, 'lublin', n, c, [lon, lat], [], 0, dir,
+      String(ls).split(',').filter(Boolean).map(l => [l, 'lublin', l, '', 'default', lineType(l), lineColor(l)]), []]);
+    this.byId = new Map(this.stops.map(r => [r[0], r]));
+    const P = r => ({ lat: r[4][1], lon: r[4][0] }), C = { lat: CFG.center[0], lon: CFG.center[1] };
+    const by = new Map();
+    for (const r of this.stops) for (const x of r[8]) (by.get(x[2]) || by.set(x[2], []).get(x[2])).push(r);
+    for (const [line, rs] of by) {
+      if (rs.length < 4) continue;
+      // przybliżona trasa: od najdalszej pętli A do najdalszej od niej pętli B
+      const A = rs.reduce((m, r) => dist(P(r), C) > dist(P(m), C) ? r : m, rs[0]);
+      const B = rs.reduce((m, r) => dist(P(r), P(A)) > dist(P(m), P(A)) ? r : m, rs[0]);
+      const len = dist(P(A), P(B)); if (len < 800) continue;
+      const h = [...line].reduce((a, ch) => a + ch.charCodeAt(0), 0);
+      const L = { line, A, B, rs, every: 10 + h % 11, phase: h % 7, type: lineType(line), color: lineColor(line), offs: [], paths: [] };
+      // czas jazdy = droga od pętli wzdłuż kolejnych przystanków (~20 km/h)
+      for (const dir of [0, 1]) {
+        const from = dir ? B : A, order = [...rs].sort((a, b) => dist(P(a), P(from)) - dist(P(b), P(from)));
+        const offs = new Map(); let cum = 0, prev = order[0];
+        for (const r of order) { cum += dist(P(prev), P(r)); offs.set(r[0], Math.round(cum / 330)); prev = r; }
+        L.offs[dir] = offs; L.paths[dir] = order.map(r => [r, offs.get(r[0])]); L.total = Math.max(L.total || 0, Math.round(cum / 330) + 3);
+      }
+      this.lines.set(line, L);
+    }
+  },
+  off(L, dir, r) { return L.offs[dir].get(r[0]) ?? 0; },                 // minuta od startu kursu
+  delay(seed) { const x = Math.sin(seed) * 1e4; return Math.round((x - Math.floor(x)) * 6 - 1) * 60000; },
+  trip(L, dir, t0) {
+    const to = dir ? L.A : L.B, M = 60000;
+    return { route: { id: L.line, name: L.line, type: L.type, color: L.color }, headsign: to[2], brigade: `${L.line}-${dir}-${(t0 / M / L.every) % 20 | 0}`,
+      destination: { id: to[0], name: to[2], scheduledArrival: t0 + L.total * M } };
+  },
+  starts(L, from, to) {
+    const M = 60000, step = L.every * M, out = [];
+    for (let t = Math.floor(from / step) * step + L.phase * M; t < to; t += step) out.push(t);
+    return out;
+  },
+  deps(stopId) {
+    const r = this.byId.get(stopId), now = Date.now(), M = 60000, res = [];
+    if (!r) return { departures: [] };
+    for (const x of r[8]) {
+      const L = this.lines.get(x[2]); if (!L) continue;
+      for (const dir of [0, 1]) {
+        const off = this.off(L, dir, r);
+        if (off >= L.total - 3) continue;            // pętla końcowa w tym kierunku
+        for (const t0 of this.starts(L, now - (off + 2) * M, now + 70 * M)) {
+          const sched = t0 + off * M; if (sched < now - M || sched > now + 70 * M) continue;
+          const near = sched - now < 25 * M;
+          res.push({ trip: this.trip(L, dir, t0), scheduledDeparture: sched, delay: near ? this.delay(t0 / M + dir) : 0, isRealtime: near, isCancelled: false });
+        }
+      }
+    }
+    return { departures: res.sort((a, b) => a.scheduledDeparture - b.scheduledDeparture) };
+  },
+  positions(bb) {
+    const now = Date.now(), M = 60000, out = [];
+    const inBox = ([x, y]) => !bb || (x >= bb[0] && y >= bb[1] && x <= bb[2] && y <= bb[3]);
+    for (const L of this.lines.values()) for (const dir of [0, 1]) {
+      const path = L.paths[dir];
+      for (const t0 of this.starts(L, now - L.total * M, now)) {
+        const d = this.delay(t0 / M + dir), at = (now - t0 - d) / M;
+        const k = path.findIndex((p, j) => j < path.length - 1 && at >= p[1] && at < path[j + 1][1]);
+        if (k < 0) continue;
+        const [a, b] = [path[k], path[k + 1]], f = b[1] > a[1] ? (at - a[1]) / (b[1] - a[1]) : 0;
+        const [ax, ay] = a[0][4], [bx, by] = b[0][4], trip = this.trip(L, dir, t0);
+        if (!inBox([ax + (bx - ax) * f, ay + (by - ay) * f])) continue;
+        out.push({ routeName: L.line, headsign: trip.headsign, brigade: trip.brigade, delay: d, location: [ax + (bx - ax) * f, ay + (by - ay) * f],
+          bearing: Math.atan2(bx - ax, by - ay) * 180 / Math.PI, vehicle: { id: `${L.line}-${dir}-${t0}`, model: 'pojazd przykładowy' },
+          upcomingStops: path.slice(k + 1, k + 5).map(p => ({ name: p[0][2], scheduledDeparture: t0 + p[1] * M })) });
+      }
+    }
+    return { positions: out };
+  },
+  answer(path) {
+    if (path === '/stops') return { stops: this.stops };
+    if (path.startsWith('/positions/')) return this.positions(path.split('/positions/')[1].split(',').map(Number));
+    return this.deps(decodeURIComponent(path.split('/stops/')[1].split('?')[0]));
+  },
+};
+
+/* ============ API (zbiorkom.live, dane ZTM Lublin) ============ */
+const Api = {
+  proxy: Store.get('proxy', 0),
+  async raw(url, timeout = 12000) {
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), timeout);
+    try { const r = await fetch(url, { signal: ctl.signal }); if (!r.ok) throw new Error('HTTP ' + r.status); return await r.json(); }
+    finally { clearTimeout(t); }
+  },
+  async get(path, timeout) {
+    if (Demo.on) return Demo.answer(path);
+    const url = CFG.api + path;
+    const order = [this.proxy, ...CFG.proxies.map((_, i) => i).filter(i => i !== this.proxy)];
+    let err;
+    for (const i of order) {
+      const p = CFG.proxies[i];
+      try {
+        const j = await this.raw(p ? p + encodeURIComponent(url) : url, timeout);
+        if (i !== this.proxy) { this.proxy = i; Store.set('proxy', i); }
+        return j;
+      } catch (e) { err = e; }
+    }
+    throw err;
+  },
+  async deps(stop, limit = 30) {
+    const j = await this.get(`/stops/${encodeURIComponent(stop.id)}?limit=${limit}`);
+    return (j?.departures || []).map(d => normDep(d, stop)).filter(d => Number.isFinite(d.sched));
+  },
+  async positions(bbox = CFG.bbox) {
+    const j = await this.get(`/positions/${bbox.map(v => (+v).toFixed(4)).join(',')}`, 10000);
+    return Array.isArray(j?.positions) ? j.positions : [];
+  },
+  async geocode(q) {
+    if (Demo.on) return [];
+    const [w, s, e, n] = CFG.bbox;
+    const u = `${CFG.geocoder}?format=jsonv2&limit=5&accept-language=pl&bounded=1&viewbox=${w},${n},${e},${s}&q=${encodeURIComponent(q + ', Lublin')}`;
+    const j = await this.raw(u, 8000);
+    return (j || []).map(r => ({ type: 'addr', label: r.name || String(r.display_name).split(',')[0], sub: String(r.display_name).split(',').slice(1, 3).join(',').trim(), lat: +r.lat, lon: +r.lon }));
+  },
+};
+
+function normDep(d, stop) {
+  const tr = d.trip || {}, ro = tr.route || {}, de = tr.destination || {};
+  const sched = +d.scheduledDeparture, delay = +d.delay || 0, line = String(ro.name ?? ro.id ?? '?');
+  return { stop, line, type: ro.type, color: ro.color || Data.routeColor.get(line),
+    head: tr.headsign || de.name || '', brigade: tr.brigade || '', destId: de.id || '', destArr: +de.scheduledArrival || 0,
+    sched, delay, est: sched + delay, rt: !!d.isRealtime, cancel: !!d.isCancelled };
+}
+// ten sam kurs na różnych przystankach ma ten sam cel i planowy przyjazd do celu
+const tripKey = d => (d.destId && d.destArr) ? `${d.line}|${d.destId}|${d.destArr}` : (d.brigade ? `${d.line}|${d.brigade}|${d.head}` : null);
+
+function delayTag(d) {
+  if (d.cancel) return '<span class="dl bad">odwołany</span>';
+  if (!d.rt) return '<span class="dl off">wg rozkładu</span>';
+  const m = Math.round(d.delay / 60000);
+  if (m >= 1) return `<span class="dl bad">+${m} min</span>`;
+  if (m <= -1) return `<span class="dl early">${m} min</span>`;
+  return '<span class="dl ok">na czas</span>';
+}
+
+/* ============ PRZYSTANKI ============ */
+const Data = {
+  stops: [], byId: new Map(), groups: new Map(), routeColor: new Map(),
+  async load() {
+    const cache = Store.get('stops', null);
+    let rows = cache && Date.now() - cache.t < CFG.stopsTTL ? cache.rows : null;
+    if (!rows) {
+      try { rows = (await Api.get('/stops', 30000)).stops; Store.set('stops', { t: Date.now(), rows }); }
+      catch (e) { if (cache) rows = cache.rows; else throw e; }
+    }
+    this.parse(rows || []);
+  },
+  parse(rows) {
+    this.stops = []; this.byId.clear(); this.groups.clear();
+    for (const r of rows) {
+      if (!Array.isArray(r) || !r[0] || !Array.isArray(r[4])) continue;
+      const routes = (r[8] || []).map(x => ({ line: String(x[2] ?? x[0]), desc: x[3] || '', type: x[5], color: x[6] }));
+      routes.forEach(x => x.color && this.routeColor.set(x.line, x.color));
+      const s = { id: r[0], name: r[2] || '?', code: r[3] || '', lon: +r[4][0], lat: +r[4][1], dir: r[7] || '', routes, n: norm(r[2]) };
+      this.stops.push(s); this.byId.set(s.id, s);
+      const g = this.groups.get(s.name) || { name: s.name, n: s.n, stops: [] };
+      g.stops.push(s); this.groups.set(s.name, g);
+    }
+    for (const g of this.groups.values()) {
+      g.stops.sort((a, b) => a.code.localeCompare(b.code));
+      g.lat = g.stops.reduce((a, s) => a + s.lat, 0) / g.stops.length;
+      g.lon = g.stops.reduce((a, s) => a + s.lon, 0) / g.stops.length;
+      g.lines = [...new Map(g.stops.flatMap(s => s.routes).map(r => [r.line, r])).values()];
+    }
+  },
+  searchGroups(q, max = 12) {
+    const n = norm(q); if (!n) return [];
+    const out = [];
+    for (const g of this.groups.values()) { const i = g.n.indexOf(n); if (i >= 0) out.push([i === 0 ? 0 : g.n.includes(' ' + n) ? 1 : 2, g]); }
+    return out.sort((a, b) => a[0] - b[0] || a[1].name.localeCompare(b[1].name, 'pl')).slice(0, max).map(x => x[1]);
+  },
+  nearest(pt) { let best = null, bd = 1e9; for (const s of this.stops) { const d = dist(pt, s); if (d < bd) { bd = d; best = s; } } return best && { s: best, d: bd }; },
+};
+
+/* ============ PLANER (połączenia bezpośrednie) ============ */
+const Planner = {
+  near(pt, other) {   // każdy przystanek należy do strony, do której ma bliżej
+    const all = Data.stops.map(s => ({ s, d: dist(pt, s), o: dist(other, s) })).filter(x => x.d < x.o).sort((a, b) => a.d - b.d);
+    const r = all.filter(x => x.d <= CFG.nearR).slice(0, CFG.maxStops);
+    return r.length >= 2 ? r : all.slice(0, 3);
+  },
+  async plan(from, to) {
+    const O = this.near(from, to), D = this.near(to, from);
+    const [oRes, dRes] = await Promise.all([
+      Promise.allSettled(O.map(x => Api.deps(x.s, 40))),
+      Promise.allSettled(D.map(x => Api.deps(x.s, 90))),
+    ]);
+    if (![...oRes, ...dRes].some(r => r.status === 'fulfilled')) throw new Error('Brak danych');
+    const dWalk = new Map(D.map(x => [x.s.id, x.d])), idx = new Map();
+    dRes.forEach(r => r.status === 'fulfilled' && r.value.forEach(e => { const k = tripKey(e); if (k) (idx.get(k) || idx.set(k, []).get(k)).push(e); }));
+    const now = Date.now(), best = new Map();
+    oRes.forEach((r, i) => {
+      if (r.status !== 'fulfilled') return;
+      const o = O[i], w1 = walkMin(o.d);
+      for (const d of r.value) {
+        const k = tripKey(d); if (!k || d.cancel) continue;
+        const leave = d.est - w1 * 60000; if (leave < now - 30000) continue;
+        let alight = null;
+        for (const e of idx.get(k) || []) {
+          if (e.sched <= d.sched) continue;
+          const arr = e.rt ? e.est : e.sched + d.delay, w2 = walkMin(dWalk.get(e.stop.id)), tot = arr + w2 * 60000;
+          if (!alight || tot < alight.tot) alight = { to: e.stop, arr, w2, tot, aSched: e.sched };
+        }
+        if (!alight && dWalk.has(d.destId) && d.destArr > d.sched) {      // cel = pętla kursu
+          const w2 = walkMin(dWalk.get(d.destId)), arr = d.destArr + d.delay;
+          alight = { to: Data.byId.get(d.destId), arr, w2, tot: arr + w2 * 60000, aSched: d.destArr };
+        }
+        if (!alight || !alight.to) continue;
+        const c = { dep: d, from: o.s, w1, leave, ...alight }, p = best.get(k);
+        if (!p || c.tot < p.tot || (c.tot === p.tot && c.leave > p.leave)) best.set(k, c);
+      }
+    });
+    let res = [...best.values()];
+    res = res.filter(a => !res.some(b => b !== a && b.leave >= a.leave && b.tot <= a.tot && (b.leave > a.leave || b.tot < a.tot)));
+    res.sort((a, b) => a.leave - b.leave);
+    return { res: res.slice(0, 10), walk: walkMin(dist(from, to)), O };
+  },
+};
+
+
+
+/* ============ MAPA (MapLibre, rysowana przez kartę graficzną) ============ */
+const vKey = p => String(p.vehicle?.id || `${p.routeName}|${p.brigade}`);
+const posOf = p => Array.isArray(p.location) && p.location.length >= 2 ? [+p.location[0], +p.location[1]] : null;   // [lon, lat]
+
+// mały autobus z góry (przód u góry); trolejbus ma odbieraki
+const busTop = tb => `<svg viewBox="0 0 22 50" width="20" height="45" aria-hidden="true">
+  <rect x="2" y="3" width="18" height="44" rx="6" style="fill:var(--c)" stroke="#fff" stroke-width="2"/>
+  <rect x="5" y="5.5" width="12" height="6.5" rx="2.5" fill="#dbe9ff"/>
+  <rect x="6" y="17" width="10" height="12" rx="2.5" fill="#fff" fill-opacity=".3"/>
+  <rect x="6" y="41" width="10" height="3" rx="1.5" fill="#000" fill-opacity=".3"/>
+  ${tb ? '<path d="M8.5 23 6.5 49M13.5 23 15.5 49" stroke="#2b303b" stroke-width="1.6" stroke-linecap="round"/>' : ''}</svg>`;
+// pojazd z boku, w kolorze linii, z wyświetlaczem kierunku
+function busSide(line, color, tb, head) {
+  return `<svg class="art" viewBox="0 0 360 150" role="img" aria-label="${esc(tb ? 'Trolejbus' : 'Autobus')} linii ${esc(line)}">
+  <defs><linearGradient id="gl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>
+  <linearGradient id="gw" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e8f1ff"/><stop offset="1" stop-color="#a9c7f0"/></linearGradient></defs>
+  <ellipse cx="180" cy="136" rx="160" ry="7" fill="#000" opacity=".12"/>
+  ${tb ? '<path d="M120 30 300 4M136 30 316 8" stroke="#2b303b" stroke-width="3" stroke-linecap="round"/>' : ''}
+  <rect x="70" y="22" width="110" height="14" rx="6" fill="${esc(color)}"/><rect x="70" y="22" width="110" height="14" rx="6" fill="#000" opacity=".15"/>
+  <rect x="14" y="32" width="326" height="92" rx="18" fill="${esc(color)}"/>
+  <rect x="14" y="32" width="326" height="92" rx="18" fill="url(#gl)"/>
+  <rect x="300" y="38" width="36" height="58" rx="12" fill="url(#gw)"/>
+  <rect x="30" y="44" width="44" height="36" rx="6" fill="url(#gw)"/><rect x="80" y="44" width="44" height="36" rx="6" fill="url(#gw)"/>
+  <rect x="166" y="44" width="44" height="36" rx="6" fill="url(#gw)"/>
+  <rect x="130" y="42" width="30" height="78" rx="4" fill="url(#gw)" stroke="#000" stroke-opacity=".18"/><line x1="145" y1="42" x2="145" y2="120" stroke="#000" stroke-opacity=".18"/>
+  <rect x="262" y="42" width="30" height="78" rx="4" fill="url(#gw)" stroke="#000" stroke-opacity=".18"/><line x1="277" y1="42" x2="277" y2="120" stroke="#000" stroke-opacity=".18"/>
+  <rect x="216" y="44" width="40" height="36" rx="6" fill="url(#gw)"/>
+  <rect x="30" y="86" width="96" height="14" rx="4" fill="#15181f"/><rect x="166" y="86" width="90" height="14" rx="4" fill="#15181f"/>
+  <text x="36" y="97" fill="#ffb31a" font-size="10.5" font-weight="800" font-family="Plus Jakarta Sans,sans-serif">${esc(line)}</text><text x="172" y="97" fill="#ffb31a" font-size="10" font-weight="700" font-family="Plus Jakarta Sans,sans-serif">${esc(String(head).slice(0, 13))}</text>
+  <rect x="14" y="108" width="326" height="8" fill="#000" opacity=".14"/>
+  <rect x="326" y="102" width="12" height="7" rx="3" fill="#ffe7a3"/>
+  <circle cx="78" cy="122" r="16" fill="#1b1f27"/><circle cx="78" cy="122" r="7" fill="#a6aebc"/>
+  <circle cx="286" cy="122" r="16" fill="#1b1f27"/><circle cx="286" cy="122" r="7" fill="#a6aebc"/></svg>`;
+}
+const MapV = {
+  m: null, ready: true, vm: new Map(), ps: [], me: null, hl: null, follow: false, showVeh: false, anim: new Map(),
+  init() {
+    const m = this.m = L.map('map', { zoomControl: false, attributionControl: !Demo.on, preferCanvas: true, zoomSnap: 0.25, wheelPxPerZoomLevel: 90 }).setView(CFG.center, 15.5);
+    m.attributionControl?.setPrefix(false);
+    this.cv = L.canvas({ padding: 0.4 });
+    if (!Demo.on) L.tileLayer(CFG.tiles, { maxZoom: 20, maxNativeZoom: 20, subdomains: 'abcd', attribution: CFG.tilesAttr }).addTo(m);   // {r} daje ostre kafelki @2x
+    this.routeL = L.layerGroup().addTo(m); this.pinsL = L.layerGroup().addTo(m);
+    // przystanki: lekkie kropki na jednym płótnie, widoczne dopiero z bliska
+    this.stopsL = L.layerGroup(Data.stops.map(s => L.circleMarker([s.lat, s.lon], { renderer: this.cv, radius: 5, color: '#10131a', weight: 2, fillColor: '#fff', fillOpacity: 1, bubblingMouseEvents: false })
+      .on('click', () => Pick.on ? Pick.stop(s) : App.openStop(s.name, s.id))));
+    const minZ = Demo.on ? 13 : CFG.stopZoom;   // bez podkładu mapy kropki pomagają się zorientować
+    const sync = () => { m.getZoom() >= minZ ? this.stopsL.addTo(m) : this.stopsL.remove(); };
+    m.on('zoomend', sync); sync();
+    m.on('zoom', () => this.scale()); this.scale();
+    m.on('click', e => { if (!Pick.on) App.mapTap(e.latlng); });
+    m.on('moveend', () => { this.drawVeh(); clearTimeout(this.mt); this.mt = setTimeout(vehicles, 400); });
+  },
+  when(fn) { fn(); },
+  // model w skali: autobus ~12 m długości (min. 14 px, żeby dało się go kliknąć)
+  scale() {
+    const z = this.m.getZoom(), lat = this.m.getCenter().lat;
+    const mpp = 40075016.686 * Math.cos(lat * Math.PI / 180) / Math.pow(2, z + 8);
+    this.m.getContainer().style.setProperty('--bl', Math.max(14, Math.min(70, 12 / mpp)).toFixed(1) + 'px');
+  },
+  safe(fn) { if (!this.m) return; try { fn(); } catch (e) { console.warn('mapa:', e); } },
+  // ---- pojazdy: tylko z bliska i tylko w widocznym fragmencie ----
+  setVeh(ps) { this.ps = ps; this.drawVeh(); },
+  drawVeh() { this.safe(() => {
+    const m = this.m, b = m.getBounds().pad(0.1), z = m.getZoom(), seen = new Set(); let n = 0;
+    if (this.showVeh || this.hl) for (const p of this.ps) {
+      const ll = posOf(p); if (!ll) continue;
+      const k = vKey(p), hl = k === this.hl, at = [ll[1], ll[0]];
+      const only = S.mode === 'route' || S.mode === 'vehicle';      // przy wybranej trasie: tylko ten jeden pojazd
+      if (!hl && (only || !this.showVeh || z < CFG.vehZoom || !b.contains(at) || n >= 50)) continue;
+      n++; seen.add(k);
+      let mk = this.vm.get(k);
+      if (!mk) {
+        mk = L.marker(at, { icon: this.vehIcon(p), keyboard: false, bubblingMouseEvents: false }).on('click', () => App.openVehicle(k)).addTo(m);
+        this.vm.set(k, mk);
+      } else this.moveTo(k, mk, at);
+      const el = mk.getElement(); if (!el) continue;
+      el.classList.toggle('hl', hl); mk.setZIndexOffset(hl ? 1000 : 0);
+      if (Number.isFinite(+p.bearing)) el.querySelector('.bus').style.transform = `rotate(${+p.bearing}deg)`;
+      if (hl && this.follow) m.panTo(at, { animate: true, duration: 0.8 });
+    }
+    for (const [k, mk] of this.vm) if (!seen.has(k)) { mk.remove(); this.vm.delete(k); this.anim.delete(k); }
+    $('#vhint').hidden = !(this.showVeh && z < CFG.vehZoom && !Pick.on && S.mode !== 'route' && S.mode !== 'vehicle');
+  }); },
+  vehIcon(p) {
+    const line = String(p.routeName ?? '?'), c = p.route?.color || Data.routeColor.get(line) || '#296d29';
+    return L.divIcon({ className: 'veh', iconSize: [46, 48], iconAnchor: [23, 24],
+      html: `<div class="vw" style="--c:${esc(c)}"><div class="bus">${busTop(lineType(line) === 11)}</div><span class="num">${esc(line.length > 4 ? line.slice(0, 3) + '.' : line)}</span></div>` });
+  },
+  // płynny przejazd między odczytami GPS (zamiast skoków)
+  moveTo(k, mk, to) {
+    const c = mk.getLatLng(), from = [c.lat, c.lng];
+    const d = dist({ lat: from[0], lon: from[1] }, { lat: to[0], lon: to[1] });
+    if (d < 1 || d > 1500 || matchMedia('(prefers-reduced-motion: reduce)').matches) { this.anim.delete(k); mk.setLatLng(to); return; }
+    this.anim.set(k, { mk, from, to, t0: performance.now(), dur: CFG.refresh.veh * 0.95 });
+    if (!this.raf) this.raf = requestAnimationFrame(t => this.tick(t));
+  },
+  tick(now) {
+    for (const [k, a] of this.anim) {
+      const t = Math.min(1, (now - a.t0) / a.dur);
+      a.mk.setLatLng([a.from[0] + (a.to[0] - a.from[0]) * t, a.from[1] + (a.to[1] - a.from[1]) * t]);
+      if (t >= 1) this.anim.delete(k);
+    }
+    this.raf = this.anim.size ? requestAnimationFrame(t => this.tick(t)) : 0;
+  },
+  // ---- pinezki, trasa, kamera ----
+  setPins(list) { this.safe(() => {
+    this.pinsL.clearLayers();
+    for (const p of list) {
+      const mk = L.marker([p.lat, p.lon], { icon: L.divIcon({ className: '', iconSize: [28, 28], iconAnchor: [14, 30],
+        html: `<div class="pin" style="--c:${esc(p.color || '#10131a')}"><b>${esc(p.label)}</b></div>` }), bubblingMouseEvents: false, zIndexOffset: 500 });
+      if (p.onClick) mk.on('click', p.onClick);
+      mk.addTo(this.pinsL);
+    }
+  }); },
+  setMe(pt) { this.safe(() => {
+    if (!this.me) this.me = L.marker([pt.lat, pt.lon], { icon: L.divIcon({ className: '', iconSize: [18, 18], html: '<div class="me"></div>' }), interactive: false }).addTo(this.m);
+    else this.me.setLatLng([pt.lat, pt.lon]);
+  }); },
+  setRoute(segs, sel) { this.safe(() => {
+    this.routeL.clearLayers();
+    for (const s of segs) {
+      const pts = s.pts.map(p => [p.lat, p.lon]);
+      if (s.k === 'walk') L.polyline(pts, { color: '#6a7181', weight: 4, dashArray: '2 9', lineCap: 'round', interactive: false }).addTo(this.routeL);
+      else { L.polyline(pts, { color: '#fff', weight: 10, interactive: false }).addTo(this.routeL); L.polyline(pts, { color: s.c || '#296d29', weight: 6, interactive: false }).addTo(this.routeL); }
+    }
+    for (const s of sel || []) L.circleMarker([s.lat, s.lon], { radius: 5, color: '#fff', weight: 3, fillColor: '#10131a', fillOpacity: 1, interactive: false }).addTo(this.routeL);
+  }); },
+  clear() { this.setRoute([], []); this.setPins([]); this.hl = null; this.follow = false; this.drawVeh(); },
+  pad() { return { tl: [30, 70], br: [30, 30] }; },
+  fit(pts, maxZoom = 16.5) { this.safe(() => {
+    pts = pts.filter(p => p && Number.isFinite(p.lat)); if (!pts.length) return;
+    const p = this.pad();
+    this.m.fitBounds(L.latLngBounds(pts.map(x => [x.lat, x.lon])), { paddingTopLeft: p.tl, paddingBottomRight: p.br, maxZoom, animate: true });
+  }); },
+  fly(pt, zoom = 16.5) { this.fit([pt], zoom); },
+};
+const line = (a, b, k, c) => ({ pts: [a, b], k, c });
+
+
+
+/* ============ WIDOKI ============ */
+const S = { from: Store.get('from', null), to: Store.get('to', null), tab: 'plan', mode: 'home', res: [], route: null, stop: null, post: null, veh: null, me: null, timers: {} };
+const every = (name, fn, ms) => { clearInterval(S.timers[name]); S.timers[name] = setInterval(() => { if (!document.hidden) fn(); }, ms); };
+const stopT = name => clearInterval(S.timers[name]);
+const NOTE = '<div class="note">Podgląd: przystanki prawdziwe, godziny przykładowe. Na żywo po wgraniu na hosting.</div>';
+const body = (html, top) => { const c = $('#sb'); c.innerHTML = (Demo.on ? NOTE : '') + html; if (top) c.scrollTop = 0; };
+const backBtn = act => `<button class="icbtn" data-act="${act}" aria-label="Wróć">${ICON.back}</button>`;
+// „za 5 min” / „teraz” / godzina
+const countIn = ms => { const m = inMin(ms); return m <= 0 ? '<b>teraz</b>' : m < 60 ? `za <b>${m}</b> min` : `o <b>${hhmm(ms)}</b>`; };
+// duże „02 min”
+const big = ms => { const m = inMin(ms); return m <= 0 ? '<b class="sm">teraz</b>' : m < 60 ? `<b>${String(m).padStart(2, '0')}</b><em>min</em>` : `<b class="sm">${hhmm(ms)}</b>`; };
+
+// mapa pojawia się tylko w widokach, które jej potrzebują
+const View = {
+  set(kind) {
+    document.body.dataset.view = kind;
+    $('#sum').hidden = !(kind === 'map' && S.mode === 'route');
+    if (kind === 'list') { MapV.m?.closePopup(); return; }
+    if (!MapV.m && !MapV.failed) {
+      try { MapV.init(); $('#fab-veh').classList.toggle('on', MapV.showVeh); }
+      catch (e) { MapV.m = null; MapV.failed = true; $('#map').innerHTML = '<p class="status" style="padding:40px 20px">Mapa nie wczytała się.</p>'; }
+    }
+    setTimeout(() => MapV.m?.invalidateSize(), 0);
+  },
+};
+
+const App = {
+  setTab(tab) {
+    S.tab = tab;
+    document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+    tab === 'plan' ? this.showPlan() : this.showStops();
+  },
+  fill() {
+    for (const k of ['from', 'to']) {
+      const l = $(`#f-${k} .lbl`), p = S[k];
+      l.textContent = p ? p.label : (k === 'from' ? 'Skąd jedziesz?' : 'Dokąd?'); l.classList.toggle('ph', !p);
+    }
+  },
+
+  /* ---- Połączenia ---- */
+  async showPlan(quiet) {
+    if (!quiet) {
+      View.set('list'); S.mode = S.from && S.to ? 'plan' : 'home'; stopT('deps'); MapV.hl = null; this.fill();
+      if (S.mode === 'home') { stopT('plan'); return this.home(); }
+      body('<p class="status">Szukam połączeń…</p>', true);
+    }
+    try {
+      const r = await Planner.plan(S.from, S.to);
+      if (S.mode !== 'plan' && S.mode !== 'route') return;
+      S.res = r.res; S.walk = r.walk; S.near = r.O[0]?.s;
+      if (S.mode === 'plan') this.renderPlan(); else this.refreshRoute();
+      every('plan', () => this.showPlan(true), CFG.refresh.plan);
+    } catch { if (S.mode === 'plan') body('<p class="status">Nie udało się pobrać odjazdów.</p><button class="btn" data-act="retry">Spróbuj ponownie</button>'); }
+  },
+  home() {
+    const favs = Store.get('favs', []).map(n => Data.groups.get(n)).filter(Boolean), rec = Store.get('recent', []);
+    let h = '<p class="status">Wybierz, dokąd jedziesz – pokażę najbliższe odjazdy z opóźnieniami.</p>';
+    if (rec.length) h += `<div class="sec">Ostatnie</div><div class="chips">${rec.map((p, i) => `<button class="chip" data-act="rec" data-i="${i}">${ICON.clock}${esc(p.label)}</button>`).join('')}</div>`;
+    if (favs.length) h += `<div class="sec">Ulubione przystanki</div><div class="chips">${favs.map(g => `<button class="chip" data-act="stop" data-g="${esc(g.name)}">${ICON.star}${esc(g.name)}</button>`).join('')}</div>`;
+    h += `<div class="sec">Popularne miejsca</div><div class="chips">${POIS.slice(0, 12).map((p, i) => `<button class="chip" data-act="poi" data-i="${i}">${ICON.pin}${esc(p.label)}</button>`).join('')}</div>`;
+    body(h, true);
+  },
+  renderPlan() {
+    const res = S.res;
+    let h = S.walk <= 15 ? `<div class="hint">${ICON.walk}<span>Pieszo dojdziesz w ok. <b>${S.walk} min</b></span></div>` : '';
+    if (!res.length) h += `<p class="status">Brak bezpośrednich połączeń w najbliższym czasie.${S.near ? ` Sprawdź odjazdy z przystanku <b>${esc(S.near.name)}</b>.` : ''}</p>`;
+    h += res.map((r, i) => { const d = r.dep, ride = Math.round((r.arr - d.est) / 60000), total = Math.round((r.tot - r.leave) / 60000);
+      return `<button class="res" data-act="route" data-i="${i}">
+        <div class="cd"><small>Odjazd za</small>${big(d.est)}</div>
+        <div>
+          <div class="l1"><span class="lb" style="--c:${esc(d.color || '#296d29')}">${ICON.bus}<b>${esc(d.line)}</b></span><span class="dur">${total} min</span></div>
+          <div class="l2"><span class="tp go${d.rt ? ' rt' : ''}">${hhmm(d.est)}</span><span class="arrow"><i></i>${ride} min</span><span class="tp arr">${hhmm(r.arr)}</span></div>
+          <div class="l3"><span>z <b>${esc(r.from.name)} ${esc(r.from.code)}</b></span><span>do <b>${esc(r.to.name)}</b></span></div>
+          <div class="l4"><span class="w">${ICON.walk}${r.w1} min</span><span>na miejscu ${hhmm(r.tot)}</span>${delayTag(d)}</div>
+        </div></button>`; }).join('');
+    body(h);
+  },
+  openRoute(i) {
+    S.route = S.res[i]; if (!S.route) return;
+    S.routeKey = tripKey(S.route.dep); S.mode = 'route'; S.showAll = false;
+    View.set('map'); this.renderRoute(true); this.loadTripStops(S.route); vehicles();
+  },
+  refreshRoute() {
+    const r = S.res.find(x => tripKey(x.dep) === S.routeKey);
+    if (r && S.mode === 'route') { S.route = r; this.renderRoute(false); }
+  },
+  // przystanki pośrednie: ten sam kurs szukamy na przystankach tej linii między startem a celem
+  tripCache: new Map(),
+  async loadTripStops(r) {
+    const k = tripKey(r.dep); if (this.tripCache.has(k)) return;
+    this.tripCache.set(k, null);
+    const d = r.dep, A = r.from, B = r.to, D = dist(A, B), names = new Set([A.name, B.name]);
+    const cand = Data.stops.filter(s => !names.has(s.name) && s.routes.some(x => x.line === d.line) && dist(A, s) + dist(s, B) < D * 1.4 + 400)
+      .sort((a, b) => dist(A, a) - dist(A, b)).slice(0, 30);
+    const res = await Promise.allSettled(cand.map(s => Api.deps(s, 40)));
+    const best = new Map();
+    res.forEach(x => x.status === 'fulfilled' && x.value.forEach(e => {
+      if (tripKey(e) !== k || e.sched <= d.sched || e.sched >= r.aSched) return;
+      const p = best.get(e.stop.name); if (!p || e.sched < p.sched) best.set(e.stop.name, e);
+    }));
+    this.tripCache.set(k, [...best.values()].sort((a, b) => a.sched - b.sched));
+    if (S.mode === 'route' && S.routeKey === k) this.renderRoute(false);
+  },
+  renderRoute(fit) {
+    const r = S.route, d = r.dep, A = S.from, B = S.to, lc = d.color || '#296d29';
+    const mid = this.tripCache.get(tripKey(d)), ride = Math.round((r.arr - d.est) / 60000);
+    const midRows = mid == null ? `<li class="minor"><time></time><span class="rl ride"></span><span class="t">Ładuję przystanki po drodze…</span></li>`
+      : !mid.length ? `<li class="minor"><time></time><span class="rl ride"></span><span class="t">${ride} min jazdy bez przystanków pośrednich</span></li>`
+      : `<li class="minor"><time></time><span class="rl ride"></span><button class="t more" data-act="mid">${S.showAll ? 'Zwiń' : 'Pokaż'} ${mid.length} ${plural(mid.length, 'przystanek', 'przystanki', 'przystanków')} · ${ride} min jazdy</button></li>`
+        + (S.showAll ? mid.map(e => `<li class="minor"><time>${hhmm(e.sched + d.delay)}</time><span class="rl ride"><i></i></span><span class="t">${esc(e.stop.name)}</span></li>`).join('') : '');
+    $('#sum').innerHTML = `<div class="st">${backBtn('back')}<div class="scd"><small>Odjazd za</small>${big(d.est)}</div>
+        <div class="sl"><span class="lb" style="--c:${esc(lc)}">${ICON.bus}<b>${esc(d.line)}</b></span><small>→ ${esc(d.head)}</small></div></div>
+      <div class="srow"><span class="tp go${d.rt ? ' rt' : ''}">${hhmm(d.est)}</span><div><small>Odjazd z przystanku</small><b>${esc(r.from.name)} ${esc(r.from.code)}</b></div></div>
+      <div class="srow"><span class="tp arr">${hhmm(r.arr)}</span><div><small>Przyjazd na przystanek</small><b>${esc(r.to.name)} ${esc(r.to.code)}</b></div></div>
+      <div class="smeta"><span>wyjdź ${hhmm(r.leave)}</span><span>${ride} min jazdy</span><span>na miejscu ${hhmm(r.tot)}</span>${delayTag(d)}</div>`;
+    body(`<div class="sec" style="margin-top:12px">Przebieg podróży</div>
+      <ol class="trip" style="--lc:${esc(lc)}">
+        <li><time>${hhmm(r.leave)}</time><span class="rl walk"><i class="o"></i></span><span class="t"><b>${esc(A.label)}</b><small>${r.w1} min pieszo na przystanek</small></span></li>
+        <li class="stop"><time class="${d.rt ? 'rt' : ''}">${hhmm(d.est)}</time><span class="rl ride"><i class="big"></i></span><span class="t"><b>${esc(r.from.name)} ${esc(r.from.code)}</b><small>Wsiądź do ${badge(d.line, d.color, d.type)} → ${esc(d.head)} ${delayTag(d)}</small></span></li>
+        ${midRows}
+        <li class="stop"><time>${hhmm(r.arr)}</time><span class="rl walk"><i class="big"></i></span><span class="t"><b>${esc(r.to.name)} ${esc(r.to.code)}</b><small>Wysiądź</small></span></li>
+        <li><time>${hhmm(r.tot)}</time><span class="rl"><i class="o"></i></span><span class="t"><b>${esc(B.label)}</b><small>${r.w2} min pieszo</small></span></li>
+      </ol>
+      <div class="btns"><button class="btn pri" data-act="track">${ICON.bus}Gdzie jest autobus</button>
+        <a class="btn" href="${walkLink(r.from.lat, r.from.lon)}" target="_blank" rel="noopener">${ICON.nav}Dojście</a></div>`, fit);
+    const path = [r.from, ...(mid || []).map(e => e.stop), r.to];
+    MapV.setRoute([line(A, r.from, 'walk'), { pts: path, k: 'ride', c: lc }, line(r.to, B, 'walk')], path);
+    MapV.setPins([{ ...A, label: 'A' }, { ...B, label: 'B' }]);
+    MapV.drawVeh();
+    if (fit) MapV.fit([A, B, r.from, r.to]);
+  },
+  track() {
+    const d = S.route?.dep, p = d && MapV.ps.find(p => String(p.routeName) === d.line && p.brigade === d.brigade);
+    if (!p) return toast('Ten autobus nie nadaje teraz pozycji');
+    MapV.hl = vKey(p); MapV.follow = true; MapV.drawVeh();
+    const ll = posOf(p); MapV.fly({ lon: ll[0], lat: ll[1] }, 16.5);
+  },
+
+  /* ---- Przystanki ---- */
+  showStops() {
+    View.set('list'); S.mode = 'stops'; stopT('plan'); stopT('deps'); MapV.clear();
+    body(`<label class="inp">${ICON.search}<input id="dq" type="search" placeholder="Przystanek, miejsce lub adres" autocomplete="off" enterkeyhint="search"></label><div id="dq-out"></div>`, true);
+    $('#dq').addEventListener('input', e => this.searchStops(e.target.value));
+    this.searchStops('');
+  },
+  seq: 0,
+  nearGroups(pt, k = 4) { return [...Data.groups.values()].map(g => ({ g, d: dist(pt, g) })).sort((a, b) => a.d - b.d).slice(0, k); },
+  groupRow(g, extra = '') {
+    return `<button class="row" data-act="stop" data-g="${esc(g.name)}"><span class="ic">${ICON.bus}</span><span class="t"><b>${esc(g.name)}</b><small>${extra ? esc(extra) + ' · ' : ''}${esc(g.lines.map(l => l.line).join(', '))}</small></span></button>`;
+  },
+  nearBlock(place, title) {
+    return `<div class="sec">${esc(title || 'Przystanki obok: ' + place.label)}</div><div class="list">${this.nearGroups(place).map(x => this.groupRow(x.g, `${Math.round(x.d)} m, ${walkMin(x.d)} min`)).join('')}</div>`;
+  },
+  searchStops(q) {
+    const out = $('#dq-out'); if (!out) return;
+    const n = q.trim(), nn = norm(n), groups = n ? Data.searchGroups(n, 12) : [], place = n ? POIS.find(p => p.n.includes(nn)) : null;
+    let h = '';
+    if (!n) {
+      const favs = Store.get('favs', []).map(x => Data.groups.get(x)).filter(Boolean);
+      if (favs.length) h += `<div class="sec">Ulubione</div><div class="list">${favs.map(g => this.groupRow(g)).join('')}</div>`;
+      const ref = S.me || S.from;
+      if (ref) h += this.nearBlock(ref, S.me ? 'Najbliżej Ciebie' : `Przystanki obok: ${ref.label}`);
+    }
+    if (place) h += this.nearBlock(place);
+    if (groups.length) h += `<div class="sec">Przystanki</div><div class="list">${groups.map(g => this.groupRow(g)).join('')}</div>`;
+    h += '<div id="dq-geo"></div>';
+    if (n && !groups.length && !place) h += `<p class="status" id="dq-none">${nn.length >= 3 ? 'Szukam adresu…' : 'Brak takiego przystanku.'}</p>`;
+    out.innerHTML = h;
+    clearTimeout(this.geoT);
+    if (nn.length >= 3 && !place) {
+      const my = ++this.seq;
+      this.geoT = setTimeout(() => Api.geocode(n).then(list => {
+        if (my !== this.seq || S.mode !== 'stops') return;
+        const box = $('#dq-geo'), none = $('#dq-none');
+        if (list[0] && box) { box.innerHTML = this.nearBlock(list[0]); none?.remove(); }
+        else if (none) none.textContent = 'Nic nie znaleziono. Spróbuj nazwy przystanku albo miejsca.';
+      }).catch(() => { const none = $('#dq-none'); if (none) none.textContent = 'Nic nie znaleziono.'; }), 500);
+    }
+  },
+  openStop(name, postId = null) {
+    const g = Data.groups.get(name); if (!g) return;
+    S.mode = 'stop'; S.stop = g; S.post = postId || null; stopT('plan');
+    S.tab = 'stops'; document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === 'stops'));
+    View.set(S.stopMap ? 'map' : 'list');
+    const fav = Store.get('favs', []).includes(g.name);
+    body(`<div class="hd">${backBtn('stops')}<h2>${esc(g.name)}</h2><button class="icbtn" data-act="stopmap" aria-label="Mapa">${ICON.pin}</button><button class="icbtn${fav ? ' on' : ''}" data-act="star" aria-label="Ulubiony">${ICON.star}</button></div>
+      <div class="chips" id="posts">${[`<button class="chip${S.post ? '' : ' on'}" data-act="post" data-p="">Wszystkie</button>`, ...g.stops.map(s =>
+        `<button class="chip${S.post === s.id ? ' on' : ''}" data-act="post" data-p="${esc(s.id)}">${esc(s.code || '•')}${s.dir ? ' → ' + esc(s.dir) : ''}</button>`)].join('')}</div>
+      <div id="deps"><p class="status">Ładuję odjazdy…</p></div>
+      <div class="btns"><button class="btn pri" data-act="goto">${ICON.flag}Jedź tutaj</button><a class="btn" id="walk" target="_blank" rel="noopener">${ICON.nav}Dojście</a></div>`, true);
+    this.stopPins(); this.loadDeps();
+    every('deps', () => this.loadDeps(true), CFG.refresh.deps);
+  },
+  stopPins() {
+    const g = S.stop, sel = S.post ? g.stops.filter(s => s.id === S.post) : g.stops;
+    const w = $('#walk'); if (w) w.href = walkLink(sel[0].lat, sel[0].lon);
+    if (document.body.dataset.view !== 'map') return;
+    MapV.setRoute([], []);
+    MapV.setPins(g.stops.map(s => ({ lat: s.lat, lon: s.lon, label: s.code || '•', onClick: () => this.setPost(s.id) })));
+    MapV.fit(sel, 17);
+  },
+  setPost(id) {
+    S.post = id || null;
+    document.querySelectorAll('#posts .chip').forEach(b => b.classList.toggle('on', b.dataset.p === (id || '')));
+    this.stopPins(); this.loadDeps();
+  },
+  async loadDeps(quiet) {
+    const g = S.stop, box = $('#deps'); if (!g || !box || S.mode !== 'stop') return;
+    const stops = S.post ? g.stops.filter(s => s.id === S.post) : g.stops;
+    if (!quiet) box.innerHTML = '<p class="status">Ładuję odjazdy…</p>';
+    const res = await Promise.allSettled(stops.map(s => Api.deps(s, stops.length > 1 ? 12 : 25)));
+    if (g !== S.stop || S.mode !== 'stop') return;
+    const ok = res.filter(r => r.status === 'fulfilled');
+    if (!ok.length) { box.innerHTML = '<p class="status">Nie udało się pobrać odjazdów.</p>'; return; }
+    S.deps = ok.flatMap(r => r.value).filter(d => d.est > Date.now() - 60000).sort((a, b) => a.est - b.est).slice(0, 30);
+    box.innerHTML = S.deps.length ? `<div class="deps">${S.deps.map((d, i) => `<button class="dep${d.cancel ? ' cx' : ''}" data-act="dep" data-i="${i}">${badge(d.line, d.color, d.type)}
+      <div class="h"><b>${esc(d.head)}</b><small>${stops.length > 1 ? 'słupek ' + esc(d.stop.code) + ' · ' : ''}${delayTag(d)}</small></div>
+      <div class="when">${countdown(d.est, d.rt ? 'rt' : '')}<small>${hhmm(d.est)}</small></div></button>`).join('')}</div>` : '<p class="status">Brak odjazdów w najbliższym czasie.</p>';
+  },
+  async depVehicle(i) {
+    const d = S.deps?.[i]; if (!d) return;
+    S.wantVeh = d; await vehicles(true);
+    const p = MapV.ps.find(p => String(p.routeName) === d.line && p.brigade === d.brigade);
+    if (p) this.openVehicle(vKey(p)); else toast(`${d.line} → ${d.head}: brak pozycji na żywo`);
+  },
+
+  /* ---- Pojazd ---- */
+  openVehicle(k) {
+    const p = MapV.ps.find(x => vKey(x) === k); if (!p) return;
+    if (S.mode !== 'vehicle') S.prevMode = S.mode;
+    S.mode = 'vehicle'; S.veh = k; stopT('deps');
+    View.set('map'); MapV.hl = k; MapV.follow = true; MapV.setRoute([], []); MapV.setPins([]); MapV.drawVeh();
+    const ll = posOf(p); MapV.fly({ lon: ll[0], lat: ll[1] }, 16.5);
+    this.renderVehicle(true);
+  },
+  renderVehicle(top) {
+    const p = MapV.ps.find(x => vKey(x) === S.veh); if (!p || S.mode !== 'vehicle') return;
+    const line = String(p.routeName ?? '?'), dm = Number.isFinite(+p.delay) ? Math.round(+p.delay / 60000) : null;
+    const color = p.route?.color || Data.routeColor.get(line) || '#296d29', tb = lineType(line) === 11;
+    body(`<div class="hd">${backBtn('back')}<div class="ht">${badge(line, color, lineType(line))}<div><b>${esc(p.headsign || '')}</b><small>${tb ? 'Trolejbus' : 'Autobus'}${p.brigade ? ' · brygada ' + esc(p.brigade) : ''}</small></div></div></div>
+      <div class="artbox">${busSide(line, color, tb, p.headsign || '')}
+        <div class="artcap"><b>${esc(p.vehicle?.model || (tb ? 'Trolejbus' : 'Autobus'))}</b><small>${p.vehicle?.id && !Demo.on ? 'nr boczny ' + esc(p.vehicle.id) : 'model z danych przewoźnika'}</small></div></div>
+      <div class="stat"><div><small>Opóźnienie</small><b class="${dm > 0 ? 'dl bad' : 'dl ok'}" style="font-size:16px">${dm == null ? '—' : dm > 0 ? '+' + dm + ' min' : dm < 0 ? dm + ' min' : 'na czas'}</b></div>
+        <div><small>Następny przystanek</small><b>${esc(p.upcomingStops?.[0]?.name || '—')}</b></div></div>
+      <div class="sec">Najbliższe przystanki</div>
+      <ol class="tl">${(p.upcomingStops || []).slice(0, 8).map(s => `<li><time>${Number.isFinite(+s.scheduledDeparture) ? hhmm(+s.scheduledDeparture + (+p.delay || 0)) : ''}</time><span class="ic">${ICON.pin}</span><span>${esc(s.name)}</span></li>`).join('') || '<li><span></span><span></span><span class="status">Brak danych</span></li>'}</ol>`, top);
+  },
+
+  /* ---- nawigacja wstecz ---- */
+  back() {
+    if (S.mode === 'vehicle') {
+      MapV.hl = null; MapV.follow = false; S.mode = S.prevMode || 'plan'; MapV.drawVeh();
+      if (S.mode === 'stop' && S.stop) return this.openStop(S.stop.name, S.post);
+      if (S.mode === 'route' && S.route) { View.set('map'); return this.renderRoute(true); }
+      return this.setTab(S.tab);
+    }
+    if (S.mode === 'stop' && document.body.dataset.view === 'map') { S.stopMap = false; return this.openStop(S.stop.name, S.post); }
+    if (S.mode === 'route') { S.mode = 'plan'; MapV.clear(); View.set('list'); this.fill(); return this.renderPlan(); }
+    this.setTab(S.tab);
+  },
+
+  /* ---- kliknięcie w pusty punkt mapy ---- */
+  mapTap(ll) {
+    const pt = { lat: ll.lat, lon: ll.lng }, n = Data.nearest(pt);
+    const label = n && n.d < 250 ? `Przy: ${n.s.name}` : 'Punkt na mapie';
+    this.tapPt = { kind: 'pin', label, sub: '', ...pt };
+    L.popup({ closeButton: false, offset: [0, -4] }).setLatLng(ll).setContent(`<div class="pop">
+      <small>${esc(label)}</small><button data-act="tap-from">Skąd tutaj</button><button data-act="tap-to">Dokąd tutaj</button>
+      ${n ? `<button data-act="stop" data-g="${esc(n.s.name)}">Odjazdy: ${esc(n.s.name)} (${Math.round(n.d)} m)</button>` : ''}</div>`).openOn(MapV.m);
+  },
+  setPlace(field, p) {
+    const place = { kind: p.kind || 'pin', label: p.label, sub: p.sub || '', lat: p.lat, lon: p.lon };
+    S[field] = place; Store.set(field, place);
+    if (place.kind !== 'gps') { const rec = Store.get('recent', []).filter(r => r.label !== place.label); rec.unshift(place); Store.set('recent', rec.slice(0, 6)); }
+    MapV.m?.closePopup(); this.setTab('plan');
+  },
+  locate(setFrom) {
+    if (!navigator.geolocation) return toast('Lokalizacja niedostępna');
+    toast('Ustalam lokalizację…');
+    navigator.geolocation.getCurrentPosition(pos => {
+      S.me = { lat: pos.coords.latitude, lon: pos.coords.longitude, label: 'Moja lokalizacja', kind: 'gps' };
+      MapV.setMe(S.me); if (document.body.dataset.view !== 'list') MapV.fly(S.me, 16);
+      if (setFrom || !S.from) this.setPlace('from', S.me);
+    }, () => toast('Brak dostępu do lokalizacji'), { enableHighAccuracy: true, timeout: 10000 });
+  },
+};
+
+/* ============ WYBÓR MIEJSCA ============ */
+const Picker = {
+  field: null, items: [], seq: 0,
+  open(field) {
+    this.field = field; $('#picker').hidden = false;
+    const q = $('#pk-q'); q.value = ''; q.placeholder = field === 'from' ? 'Skąd? Przystanek, miejsce, adres' : 'Dokąd? Przystanek, miejsce, adres';
+    this.render(''); setTimeout(() => q.focus(), 50);
+  },
+  close() { $('#picker').hidden = true; },
+  row(p, i) {
+    const ic = p.type === 'stop' ? ICON.bus : p.type === 'fav' ? ICON.star : p.type === 'rec' ? ICON.clock : ICON.pin;
+    const sub = p.type === 'poi' || p.type === 'addr' ? [nearText(p), p.sub].filter(Boolean).join(' · ') : p.sub || '';
+    return `<button class="row" data-i="${i}"><span class="ic">${ic}</span><span class="t"><b>${esc(p.label)}</b><small>${esc(sub)}</small></span></button>`;
+  },
+  section(title, list) {
+    if (!list.length) return '';
+    const start = this.items.length; this.items.push(...list);
+    return `<div class="sec">${esc(title)}</div><div class="list">${list.map((p, j) => this.row(p, start + j)).join('')}</div>`;
+  },
+  groupPlace: g => ({ type: 'stop', kind: 'stop', label: g.name, sub: 'Przystanek · ' + g.lines.slice(0, 8).map(l => l.line).join(', '), lat: g.lat, lon: g.lon }),
+  render(q) {
+    this.items = []; const n = norm(q.trim()); let h = '';
+    if (!n) {
+      h += this.section('Ulubione', Store.get('favs', []).map(x => Data.groups.get(x)).filter(Boolean).map(g => ({ ...this.groupPlace(g), type: 'fav' })));
+      h += this.section('Ostatnie', Store.get('recent', []).map(p => ({ ...p, type: 'rec' })));
+      h += this.section('Popularne miejsca', POIS);
+    } else {
+      h += this.section('Miejsca', POIS.filter(p => p.n.includes(n)).slice(0, 6));
+      h += this.section('Przystanki', Data.searchGroups(q).map(this.groupPlace));
+      h += '<div id="pk-geo"></div>';
+    }
+    $('#pk-list').innerHTML = h || '<p class="status">Nic nie znaleziono.</p>';
+    clearTimeout(this.geoT);
+    if (n.length >= 3) {
+      const my = ++this.seq;
+      this.geoT = setTimeout(() => Api.geocode(q).then(list => {
+        if (my !== this.seq || !list.length) return;
+        const box = $('#pk-geo'); if (box) box.innerHTML = this.section('Adresy', list);
+      }).catch(() => {}), 500);
+    }
+  },
+  choose(p) { this.close(); App.setPlace(this.field, p); },
+};
+
+const Pick = {
+  on: false,
+  open() {
+    Picker.close(); this.prev = document.body.dataset.view; View.set('full');
+    if (!MapV.m) { View.set(this.prev); return toast('Mapa niedostępna'); }
+    this.on = true; $('#cross').hidden = false; $('#pickbar').hidden = false;
+    const base = S[Picker.field] || S.from; if (base) MapV.m.setView([base.lat, base.lon], 16);
+    MapV.m.on('move', this.near); this.near();
+  },
+  near() { const c = MapV.m.getCenter(), n = Data.nearest({ lat: c.lat, lon: c.lng }); $('#pk-near').textContent = n ? `Pinezka przy: ${n.s.name} (${Math.round(n.d)} m) · albo kliknij przystanek` : ''; },
+  close() { this.on = false; $('#cross').hidden = true; $('#pickbar').hidden = true; MapV.m?.off('move', this.near); View.set(this.prev || 'list'); },
+  ok() {
+    const c = MapV.m.getCenter(), n = Data.nearest({ lat: c.lat, lon: c.lng }); this.close();
+    App.setPlace(Picker.field, { kind: 'pin', label: n && n.d < 250 ? `Przy: ${n.s.name}` : 'Punkt na mapie', lat: c.lat, lon: c.lng });
+  },
+  stop(s) { if (!s) return; this.close(); App.setPlace(Picker.field, { kind: 'stop', label: s.name, sub: `Przystanek ${s.code}`, lat: s.lat, lon: s.lon }); },
+};
+
+/* ============ ZDARZENIA ============ */
+$('#f-from').addEventListener('click', () => Picker.open('from'));
+$('#f-to').addEventListener('click', () => Picker.open('to'));
+$('#swap').addEventListener('click', () => { [S.from, S.to] = [S.to, S.from]; Store.set('from', S.from); Store.set('to', S.to); App.setTab('plan'); });
+$('#tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) App.setTab(b.dataset.tab); });
+$('#fab-me').addEventListener('click', () => App.locate(false));
+$('#fab-veh').addEventListener('click', () => { MapV.showVeh = !MapV.showVeh; $('#fab-veh').classList.toggle('on', MapV.showVeh); toast(MapV.showVeh ? 'Pokazuję pojazdy w pobliżu' : 'Pokazuję tylko wybrany pojazd'); vehicles(); });
+$('#pk-back').addEventListener('click', () => Picker.close());
+$('#pk-q').addEventListener('input', e => Picker.render(e.target.value));
+$('#pk-list').addEventListener('click', e => { const r = e.target.closest('.row'); if (r) Picker.choose(Picker.items[+r.dataset.i]); });
+$('#pk-gps').addEventListener('click', () => { Picker.close(); App.locate(Picker.field === 'from'); });
+$('#pk-map').addEventListener('click', () => Pick.open());
+$('#pk-ok').addEventListener('click', () => Pick.ok());
+$('#pk-cancel').addEventListener('click', () => Pick.close());
+
+const ACTS = {
+  retry: () => App.showPlan(), route: b => App.openRoute(+b.dataset.i), back: () => App.back(), stops: () => App.showStops(),
+  mid: () => { S.showAll = !S.showAll; App.renderRoute(false); }, track: () => App.track(),
+  stop: b => { MapV.m?.closePopup(); App.openStop(b.dataset.g); },
+  stopmap: () => { S.stopMap = document.body.dataset.view !== 'map'; App.openStop(S.stop.name, S.post); },
+  post: b => App.setPost(b.dataset.p), dep: b => App.depVehicle(+b.dataset.i),
+  star: b => { const f = Store.get('favs', []), n = S.stop.name, on = !f.includes(n); Store.set('favs', on ? [n, ...f] : f.filter(x => x !== n)); b.classList.toggle('on', on); toast(on ? 'Dodano do ulubionych' : 'Usunięto z ulubionych'); },
+  goto: () => App.setPlace('to', { kind: 'stop', label: S.stop.name, lat: S.stop.lat, lon: S.stop.lon }),
+  rec: b => { const p = Store.get('recent', [])[+b.dataset.i]; if (p) App.setPlace(S.from ? 'to' : 'from', p); },
+  poi: b => { const p = POIS[+b.dataset.i]; if (p) App.setPlace(S.from ? 'to' : 'from', { ...p, kind: 'poi' }); },
+  'tap-from': () => App.setPlace('from', App.tapPt), 'tap-to': () => App.setPlace('to', App.tapPt),
+};
+document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && ACTS[b.dataset.act]) { e.preventDefault(); ACTS[b.dataset.act](b); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && (S.mode === 'plan' || S.mode === 'route')) App.showPlan(true); });
+
+// pozycje pojazdów: tylko gdy mapa jest widoczna (albo szukamy konkretnego autobusu)
+async function vehicles(force) {
+  const m = MapV.m; if (document.hidden) return;
+  const onMap = m && document.body.dataset.view !== 'list';
+  if (!onMap && !force) return;
+  const wide = force || MapV.hl || S.mode === 'route' || S.mode === 'vehicle';
+  if (!wide && (!MapV.showVeh || m.getZoom() < CFG.vehZoom)) { if (MapV.ps.length) MapV.setVeh([]); return; }
+  let b = CFG.bbox;
+  if (!wide) { const bb = m.getBounds(); b = [bb.getWest(), bb.getSouth(), bb.getEast(), bb.getNorth()]; }
+  try {
+    const ps = await Api.positions(b);
+    if (S.mode === 'route' && S.route) {
+      const d = S.route.dep, p = ps.find(p => String(p.routeName) === d.line && p.brigade === d.brigade);
+      MapV.hl = p ? vKey(p) : null;
+    }
+    MapV.ps = ps; if (onMap) MapV.drawVeh();
+    if (S.mode === 'vehicle') App.renderVehicle();
+  } catch { /* spróbujemy za chwilę */ }
+}
+
+function installMeta() {      // ikona i manifest – „Dodaj do ekranu głównego”
+  try {
+    const c = document.createElement('canvas'); c.width = c.height = 192; const x = c.getContext('2d');
+    x.fillStyle = '#f2711c'; x.beginPath(); x.roundRect(0, 0, 192, 192, 44); x.fill();
+    x.fillStyle = '#fff'; x.beginPath(); x.roundRect(50, 38, 92, 98, 20); x.fill();
+    x.fillStyle = '#f2711c'; x.beginPath(); x.roundRect(62, 52, 68, 36, 6); x.fill();
+    x.beginPath(); x.arc(74, 114, 7, 0, 7); x.arc(118, 114, 7, 0, 7); x.fill();
+    x.fillStyle = '#fff'; x.fillRect(62, 134, 14, 20); x.fillRect(116, 134, 14, 20);
+    const png = c.toDataURL('image/png'), add = (rel, href) => { const l = document.createElement('link'); l.rel = rel; l.href = href; document.head.appendChild(l); };
+    add('apple-touch-icon', png); add('icon', png);
+    add('manifest', 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify({ name: 'Lubus – Lublin', short_name: 'Lubus',
+      start_url: location.href.split('#')[0], display: 'standalone', background_color: '#0f1115', theme_color: '#111318', icons: [{ src: png, sizes: '192x192', type: 'image/png' }] })));
+  } catch { /* bez ikony też działa */ }
+}
+
+async function boot() {
+  installMeta();
+  try { await Data.load(); } catch { Demo.on = true; Demo.build(); Data.parse(Demo.stops); }
+  resolvePois();
+  if (Demo.on && !S.from && !S.to) { S.from = { kind: 'poi', ...POIS[0] }; S.to = { kind: 'poi', ...POIS.find(p => p.label === 'Brama Krakowska') }; }
+  App.setTab('plan');
+  every('veh', () => vehicles(), CFG.refresh.veh);
+}
+boot();
+}
+</script>
+</body>
+</html>
