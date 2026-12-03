@@ -939,7 +939,7 @@ const CFG = {
 };
 
 const POIS = [
-  { label: 'Dworzec PKP Lublin Główny', sub: 'Plac Dworcowy', lat: 51.2297, lon: 22.5667, tags: 'pkp pociag kolej' },
+  { label: 'Dworzec PKP Lublin Główny', sub: 'Plac Dworcowy', lat: 51.2313, lon: 22.5689, tags: 'pkp pociag kolej' },
   { label: 'Dworzec autobusowy (Dworzec Lublin)', sub: 'Dworcowa', near: 'Dworzec Lublin', tags: 'pks autobusy metropolitalny' },
   { label: 'Stare Miasto', sub: 'Brama Krakowska', lat: 51.2484, lon: 22.5680, tags: 'starowka rynek ratusz' },
   { label: 'Brama Krakowska', sub: 'Stare Miasto', lat: 51.2477, lon: 22.5664 },
@@ -1216,6 +1216,8 @@ const Planner = {
     const dWalk = new Map(D.map(x => [x.s.id, x.d])), idx = new Map();
     dRes.forEach(r => r.status === 'fulfilled' && r.value.forEach(e => { const k = tripKey(e); if (k) (idx.get(k) || idx.set(k, []).get(k)).push(e); }));
     const now = Date.now(), best = new Map();
+    // ten sam kurs z dwóch przystanków: krótsze dojście, chyba że trzeba wyjść >2 min wcześniej
+    const better = (c, p) => Math.abs(c.leave - p.leave) <= 120000 ? c.w1 < p.w1 : c.leave > p.leave;
     oRes.forEach((r, i) => {
       if (r.status !== 'fulfilled') return;
       const o = O[i], w1 = walkMin(o.d);
@@ -1234,7 +1236,7 @@ const Planner = {
         }
         if (!alight || !alight.to) continue;
         const c = { dep: d, from: o.s, w1, leave, ...alight }, p = best.get(k);
-        if (!p || c.tot < p.tot || (c.tot === p.tot && c.leave > p.leave)) best.set(k, c);
+        if (!p || c.tot < p.tot || (c.tot === p.tot && better(c, p))) best.set(k, c);
       }
     });
     let res = [...best.values()];
